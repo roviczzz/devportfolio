@@ -41,8 +41,8 @@ const Home = () => {
       id: 1,
       title: 'Smart Cafe',
       date: 'Jan 2025 – Dec 2025',
-      subtitle: 'Capstone Project | A Complete E-Commerce System for Blessings Cafe',
-      description: 'Blessings Cafe uses a clean and minimal website design that prioritizes easy navigation and straightforward access to its menu and offerings. Its structure suggests a simple content-management setup focused on usability rather than complex functionality.',
+      subtitle: 'Capstone Project | SMART CAFE : A Complete E-Commerce System for Blessings Cafe',
+      description: 'A Full-Fledged E-Commerce System with Messenger Chatbot for Blessings Cafe',
       fullDescription: 'A comprehensive e-commerce platform for Blessings Cafe featuring online ordering, inventory management, customer relationship management, and automated workflow integration. The system streamlines cafe operations while providing customers with a seamless ordering experience.',
       image: 'blessings-cafe.webp',
       technologies: ['EJS', 'Node.js', 'MongoDB', 'N8N'],
@@ -66,12 +66,22 @@ const Home = () => {
       title: 'Hiwaga Hackath0n',
       date: 'July 2025',
       subtitle: 'Hackathon Participant Reservation Form',
-      description: 'A protoype of a comprehensive mobile and web application that bridges car owners needing convenient doorstep carwashes with service providers, streamlining the booking and service process in the Philippines.',
-      fullDescription: 'Souji Carwash is a mobile-first application that revolutionizes the car wash industry by bringing services directly to customers. The platform connects car owners with verified service providers, featuring real-time booking, GPS tracking, and secure payment processing.',
-      image: 'Souji.webp',
-      technologies: ['Dart', 'Flutter'],
-      features: ['Doorstep service booking', 'Real-time tracking', 'Service provider management', 'Payment processing', 'Rating system'],
-      links: { github: '#', live: '#' },
+      description: 'A prototype of a reservation form for Hackathon participants',
+      fullDescription: 'A prototype of a reservation form for Hackathon participants, offering a user-friendly interface for efficient booking and management.',
+      image: 'hiwaga-hackathon.webp',
+      technologies: ['HTML', 'CSS', 'JavaScript'],
+      links: { github: 'https://github.com/roviczzz/hiwaga-hackaton', live: 'https://roviczzz.github.io/hiwaga-hackaton/' },
+    },
+    {
+      id: 4,
+      title: 'Hiwaga Hackath0n',
+      date: 'July 2025',
+      subtitle: 'Hackathon Participant Reservation Form',
+      description: 'A prototype of a reservation form for Hackathon participants',
+      fullDescription: 'A prototype of a reservation form for Hackathon participants, offering a user-friendly interface for efficient booking and management.',
+      image: 'hiwaga-hackathon.webp',
+      technologies: ['HTML', 'CSS', 'JavaScript'],
+      links: { github: 'https://github.com/roviczzz/hiwaga-hackaton', live: 'https://roviczzz.github.io/hiwaga-hackaton/' },
     },
   ];
 
@@ -138,7 +148,7 @@ const Home = () => {
           Rovic <span>Rodriguez</span>
         </h1>
         <h2 className="text-3xl mb-8 font-tech opacity-90">
-          Fullstack Web Developer & IT Specialist
+          Full-Stack Web Developer & IT Specialist
         </h2>
         <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
           <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
@@ -226,7 +236,7 @@ const Home = () => {
       {/* Tech Stack Section */}
       <div className="section-dark">
         <section className="section container" id="skills">
-        <h2 className="section-title">TECH STACK & PROGRAMS</h2>
+        <h2 className="section-title">TECH STACK & TOOLS</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
             { name: 'HTML', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/html-5--v1.png" alt="html-5" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
