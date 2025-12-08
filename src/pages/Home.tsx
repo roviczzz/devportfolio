@@ -61,6 +61,18 @@ const Home = () => {
       features: ['Doorstep service booking', 'Real-time tracking', 'Service provider management', 'Payment processing', 'Rating system'],
       links: { github: '#', live: '#' },
     },
+    {
+      id: 3,
+      title: 'Hiwaga Hackath0n',
+      date: 'July 2025',
+      subtitle: 'Hackathon Participant Reservation Form',
+      description: 'A protoype of a comprehensive mobile and web application that bridges car owners needing convenient doorstep carwashes with service providers, streamlining the booking and service process in the Philippines.',
+      fullDescription: 'Souji Carwash is a mobile-first application that revolutionizes the car wash industry by bringing services directly to customers. The platform connects car owners with verified service providers, featuring real-time booking, GPS tracking, and secure payment processing.',
+      image: 'Souji.webp',
+      technologies: ['Dart', 'Flutter'],
+      features: ['Doorstep service booking', 'Real-time tracking', 'Service provider management', 'Payment processing', 'Rating system'],
+      links: { github: '#', live: '#' },
+    },
   ];
 
   useEffect(() => {
@@ -92,6 +104,14 @@ const Home = () => {
     }
   }, [selectedProject]);
 
+  useEffect(() => {
+    // Remove hash from URL on page load/refresh and scroll to top
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
     <div className="min-h-screen">
       {/* Navigation */}
@@ -115,7 +135,7 @@ const Home = () => {
       {/* Hero Section */}
       <header id="home" className="section container flex flex-col justify-center" style={{ minHeight: '80vh', paddingTop: '80px' }}>
         <h1 className="text-6xl mb-4">
-          Hello, I'm <span>Rovic</span>
+          Rovic <span>Rodriguez</span>
         </h1>
         <h2 className="text-3xl mb-8 font-tech opacity-90">
           Fullstack Web Developer & IT Specialist
@@ -150,17 +170,21 @@ const Home = () => {
                     src={src} 
                     alt={`Profile ${idx + 1}`} 
                     className="carousel-image object-cover rounded-lg"
+                    style={{ objectFit: 'cover', width: '100%', height: '100%' }}
                   />
                 ))}
               </div>
             </div>
           </div>
           <div className="w-full md:w-2/3">
+            <p className="text-xl leading-relaxed opacity-90 mb-4">
+              I'm in my 4th-year IT course and a Full-Stack Web Developer who thrives at the intersection of creativity and code. My approach centers on building applications that don't just work—they feel right. Whether I'm architecting backend systems or refining user interfaces, I'm driven by the challenge of transforming complex problems into elegant, intuitive solutions.
+            </p>
+            <p className="text-xl leading-relaxed opacity-90 mb-4">
+              What sets me apart is my genuine curiosity for emerging technologies and my collaborative mindset. I believe the best products are born from diverse perspectives and iterative refinement. From optimizing database queries to fine-tuning responsive layouts, I'm committed to crafting experiences that users love and codebases that developers enjoy working with.
+            </p>
             <p className="text-xl leading-relaxed opacity-90">
-              I am a Full-Stack Web Developer and 4th-year IT student with a passion for creating intuitive, 
-              high-performance applications that bridge design and functionality. Known for adaptability and 
-              collaborative problem-solving, with a determination to stay current with evolving web technologies. 
-              An avid learner committed to delivering exceptional user experiences through clean, efficient code.
+              Currently, I'm expanding my expertise in cloud infrastructure and modern web frameworks. When I'm not coding, you'll find me exploring new dev tools, reading discussions about the latest tech trends, tinkering with my machines, or video gaming.
             </p>
           </div>
         </div>
@@ -202,18 +226,20 @@ const Home = () => {
       {/* Tech Stack Section */}
       <div className="section-dark">
         <section className="section container" id="skills">
-        <h2 className="section-title">TECH STACK</h2>
+        <h2 className="section-title">TECH STACK & PROGRAMS</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { name: 'Java', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/java-coffee-cup-logo--v1.png" alt="java" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'C#', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-sharp-logo.png" alt="c-sharp" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'C++', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-plus-plus-logo.png" alt="c-plus-plus" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Python', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/python.png" alt="python" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'HTML', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/html-5--v1.png" alt="html-5" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'CSS', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/css3.png" alt="css3" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'JavaScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/javascript.png" alt="javascript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Dart', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/dart-language.png" alt="dart" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'Node.js', icon: <img width="32" height="32" src="https://img.icons8.com/fluency/32/node-js.png" alt="node-js" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'Java', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/java-coffee-cup-logo--v1.png" alt="java" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'React', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/react-native.png" alt="react" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'TypeScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/typescript.png" alt="typescript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'C#', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-sharp-logo.png" alt="c-sharp" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'C++', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-plus-plus-logo.png" alt="c-plus-plus" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'Python', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/python.png" alt="python" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+            { name: 'Dart', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/dart-language.png" alt="dart" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'MongoDB', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/mongodb.png" alt="mongodb" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'MySQL', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/mysql-logo.png" alt="mysql" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
             { name: 'Firebase', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/firebase.png" alt="firebase" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
@@ -287,28 +313,6 @@ const Home = () => {
                   {project.technologies.map((tech) => (
                     <span key={tech} className="px-3 py-1 border border-gray-700 text-sm font-tech">{tech}</span>
                   ))}
-                </div>
-              </div>
-            </div>
-          ))}
-          
-          {/* Placeholder for other projects */}
-          {[3, 4].map((num) => (
-            <div key={num} className="border border-gray-700 hover:border-[var(--text-light)] transition-colors opacity-60 overflow-hidden">
-              <div className="aspect-video bg-gray-800 flex items-center justify-center border-b border-gray-700">
-                <span className="text-gray-500">Project Image</span>
-              </div>
-              <div className="p-8">
-                <div className="flex flex-col md:flex-row justify-between mb-4">
-                  <h3 className="text-3xl font-bold">Project {num}</h3>
-                  <span className="font-tech text-[var(--text-light)]">2024</span>
-                </div>
-                <p className="mb-6 opacity-80">
-                  Project description placeholder. Showcase your key projects here with descriptions of the problem solved and technologies used.
-                </p>
-                <div className="flex gap-4">
-                  <span className="px-3 py-1 border border-gray-700 text-sm font-tech">Tech 1</span>
-                  <span className="px-3 py-1 border border-gray-700 text-sm font-tech">Tech 2</span>
                 </div>
               </div>
             </div>
