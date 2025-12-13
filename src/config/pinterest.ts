@@ -8,7 +8,7 @@
 
 export const pinterestConfig = {
   // Your Pinterest board URL (for reference)
-  boardUrl: 'https://ph.pinterest.com/cakeW_/keen-eyes/',
+  boardUrl: 'https://pin.it/4pozKk8wN',
   
   // Extract username and board name from URL
   username: 'cakeW_',

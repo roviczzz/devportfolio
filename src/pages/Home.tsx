@@ -150,15 +150,15 @@ const Home = () => {
       </div>
 
       {/* Hero Section */}
-      <header id="home" className="section container" style={{ minHeight: '80vh', paddingTop: '80px', position: 'relative' }}>
-        <div className="flex flex-col justify-center" style={{ maxWidth: '800px' }}>
+      <header id="home" className="hero-section section container">
+        <div className="hero-content">
           <h1 className="text-6xl mb-4">
             Rovic <span>Rodriguez</span>
           </h1>
           <h2 className="text-3xl mb-8 font-tech opacity-90">
             Full-Stack Web Developer & IT Specialist
           </h2>
-          <div className="flex gap-4" style={{ flexWrap: 'wrap', margin: '-0.5rem', padding: '0.5rem' }}>
+          <div className="hero-buttons flex gap-4">
             <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3', transformOrigin: 'left' }}>
               <Mail size={20} />
               Contact Me
@@ -175,15 +175,7 @@ const Home = () => {
         </div>
 
         {/* Right Masonry Grid */}
-        <div className="hidden lg:block" style={{ 
-          position: 'absolute',
-          right: '2rem',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          width: '400px',
-          maxHeight: '60vh',
-          overflow: 'hidden'
-        }}>
+        <div className="hero-masonry">
           <div style={{ 
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
@@ -423,30 +415,30 @@ const Home = () => {
       <div className="section-dark">
         <section className="section container" id="projects">
         <h2 className="section-title">Projects & Activities</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="projects-grid">
           {projects.map((project) => (
             <div 
               key={project.id}
               onClick={() => setSelectedProject(project)}
-              className="border border-gray-700 hover:border-[var(--text-light)] transition-all overflow-hidden cursor-pointer hover:transform hover:scale-105"
+              className="project-card"
             >
-              <div className="aspect-video bg-gray-800 flex items-center justify-center border-b border-gray-700">
+              <div className="project-image">
                 <img 
                   src={project.image} 
                   alt={project.title}
                   style={{ maxWidth: project.id === 1 ? '550px' : '90%', width: '100%', height: 'auto', aspectRatio: '16/9', objectFit: 'contain' }}
                 />
               </div>
-              <div className="p-8">
-                <div className="flex flex-col md:flex-row justify-between mb-4" style={{ gap: '0.5rem' }}>
-                  <h3 className="text-3xl font-bold">{project.title}</h3>
-                  <span className="font-tech text-[var(--text-light)]" style={{ fontSize: 'clamp(0.875rem, 2vw, 1rem)' }}>{project.date}</span>
+              <div className="project-content">
+                <div className="project-header">
+                  <h3 className="project-title">{project.title}</h3>
+                  <span className="project-date">{project.date}</span>
                 </div>
-                <h4 className="text-xl mb-4 font-tech text-gray-400">{project.subtitle}</h4>
-                <p className="mb-6 opacity-80 leading-relaxed">{project.description}</p>
-                <div className="flex gap-4 flex-wrap">
+                <h4 className="project-subtitle">{project.subtitle}</h4>
+                <p className="project-description">{project.description}</p>
+                <div className="project-technologies">
                   {project.technologies.map((tech) => (
-                    <span key={tech} className="px-3 py-1 border border-gray-700 text-sm font-tech">{tech}</span>
+                    <span key={tech} className="tech-tag">{tech}</span>
                   ))}
                 </div>
               </div>
