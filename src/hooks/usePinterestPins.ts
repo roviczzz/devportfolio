@@ -28,52 +28,27 @@ export const usePinterestPins = (): UsePinterestPinsResult => {
       }
 
       try {
-        // First, get the board ID
-        const boardsResponse = await fetch(
-          `${pinterestConfig.apiBase}/boards/${pinterestConfig.username}/${pinterestConfig.boardName}`,
-          {
-            headers: {
-              'Authorization': `Bearer ${pinterestConfig.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        );
+        console.log('Fetching Pinterest pins...');
+        console.log('Board:', `${pinterestConfig.username}/${pinterestConfig.boardName}`);
 
-        if (!boardsResponse.ok) {
-          throw new Error(`Failed to fetch board: ${boardsResponse.status}`);
+        // Call our backend API endpoint instead of Pinterest directly
+        const apiUrl = `/api/pinterest?username=${pinterestConfig.username}&boardName=${pinterestConfig.boardName}&pinCount=${pinterestConfig.pinCount}`;
+        console.log('API endpoint:', apiUrl);
+
+        const response = await fetch(apiUrl);
+
+        console.log('API response status:', response.status);
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('API error response:', errorData);
+          throw new Error(errorData.error || `Failed to fetch pins: ${response.status}`);
         }
 
-        const boardData = await boardsResponse.json();
-        const boardId = boardData.id;
-
-        // Fetch pins from the board
-        const pinsResponse = await fetch(
-          `${pinterestConfig.apiBase}/boards/${boardId}/pins?page_size=${pinterestConfig.pinCount}`,
-          {
-            headers: {
-              'Authorization': `Bearer ${pinterestConfig.accessToken}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        );
-
-        if (!pinsResponse.ok) {
-          throw new Error(`Failed to fetch pins: ${pinsResponse.status}`);
-        }
-
-        const pinsData = await pinsResponse.json();
+        const data = await response.json();
+        console.log('Pins data:', data);
         
-        const formattedPins: PinterestPin[] = pinsData.items.map((pin: any) => ({
-          id: pin.id,
-          imageUrl: pin.media?.images?.['600x']?.url || 
-                    pin.media?.images?.originals?.url ||
-                    pin.image_medium_url,
-          title: pin.title,
-          description: pin.description,
-          link: pin.link,
-        }));
-
-        setPins(formattedPins);
+        setPins(data.pins || []);
         setIsUsingFallback(false);
       } catch (err) {
         console.error('Pinterest API error:', err);
