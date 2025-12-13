@@ -375,3 +375,13 @@ button:focus-visible {
   outline: 2px solid var(--text-light);
   outline-offset: 2px;
 }
+
+/* Pulse animation for loading skeleton */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

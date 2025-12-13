@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Github,
   Linkedin,
@@ -17,6 +18,7 @@ import {
   Wifi,
   Zap
 } from 'lucide-react';
+import usePinterestPins from '../hooks/usePinterestPins';
 
 interface Project {
   id: number;
@@ -34,6 +36,10 @@ interface Project {
 const Home = () => {
   const [navInverted, setNavInverted] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const { pins, loading: pinsLoading } = usePinterestPins();
+
+  // Masonry grid row spans for visual variety
+  const masonrySpans = [2, 3, 2, 4, 3, 2, 3];
 
   const projects: Project[] = [
     {
@@ -144,26 +150,80 @@ const Home = () => {
       </div>
 
       {/* Hero Section */}
-      <header id="home" className="section container flex flex-col justify-center" style={{ minHeight: '80vh', paddingTop: '80px' }}>
-        <h1 className="text-6xl mb-4">
-          Rovic <span>Rodriguez</span>
-        </h1>
-        <h2 className="text-3xl mb-8 font-tech opacity-90">
-          Full-Stack Web Developer & IT Specialist
-        </h2>
-        <div className="flex gap-4" style={{ flexWrap: 'wrap', margin: '-0.5rem', padding: '0.5rem' }}>
-          <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3', transformOrigin: 'left' }}>
-            <Mail size={20} />
-            Contact Me
-          </a>
-          <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
-            <Github size={20} />
-            GitHub
-          </a>
-          <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
-            <Linkedin size={20} />
-            LinkedIn
-          </a>
+      <header id="home" className="section container" style={{ minHeight: '80vh', paddingTop: '80px', position: 'relative' }}>
+        <div className="flex flex-col justify-center" style={{ maxWidth: '800px' }}>
+          <h1 className="text-6xl mb-4">
+            Rovic <span>Rodriguez</span>
+          </h1>
+          <h2 className="text-3xl mb-8 font-tech opacity-90">
+            Full-Stack Web Developer & IT Specialist
+          </h2>
+          <div className="flex gap-4" style={{ flexWrap: 'wrap', margin: '-0.5rem', padding: '0.5rem' }}>
+            <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3', transformOrigin: 'left' }}>
+              <Mail size={20} />
+              Contact Me
+            </a>
+            <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
+              <Github size={20} />
+              GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
+              <Linkedin size={20} />
+              LinkedIn
+            </a>
+          </div>
+        </div>
+
+        {/* Right Masonry Grid */}
+        <div className="hidden lg:block" style={{ 
+          position: 'absolute',
+          right: '2rem',
+          top: '50%',
+          transform: 'translateY(-50%)',
+          width: '400px',
+          maxHeight: '60vh',
+          overflow: 'hidden'
+        }}>
+          <div style={{ 
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gap: '0.5rem',
+            gridAutoRows: '80px'
+          }}>
+            {pinsLoading ? (
+              // Loading skeleton
+              masonrySpans.map((span, index) => (
+                <div 
+                  key={`skeleton-${index}`}
+                  style={{ 
+                    gridRow: `span ${span}`, 
+                    overflow: 'hidden', 
+                    borderRadius: '4px',
+                    backgroundColor: '#374151',
+                    animation: 'pulse 2s infinite'
+                  }} 
+                />
+              ))
+            ) : (
+              // Pinterest pins or fallback images
+              pins.slice(0, 7).map((pin, index) => (
+                <div 
+                  key={pin.id}
+                  style={{ 
+                    gridRow: `span ${masonrySpans[index] || 2}`, 
+                    overflow: 'hidden', 
+                    borderRadius: '4px' 
+                  }}
+                >
+                  <img 
+                    src={pin.imageUrl} 
+                    alt={pin.title || 'Gallery'} 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                  />
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </header>
 
@@ -566,6 +626,13 @@ const Home = () => {
           <p className="opacity-50 font-tech text-sm">
             © {new Date().getFullYear()} Rovic. All rights reserved.
           </p>
+          <Link 
+            to="/privacy-policy" 
+            className="opacity-50 hover:opacity-100 font-tech text-sm mt-2 transition-opacity"
+            style={{ color: '#e8e8e3' }}
+          >
+            Privacy Policy
+          </Link>
         </div>
         </footer>
       </div>
