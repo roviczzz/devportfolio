@@ -64,7 +64,7 @@ const Home = () => {
       image: 'Souji.webp',
       technologies: ['Dart', 'Flutter'],
       features: ['Doorstep service booking', 'Real-time tracking', 'Service provider management', 'Payment processing', 'Rating system'],
-      links: { github: '#', live: '#' },
+      links: { github: 'https://github.com/roviczzz/Couche-Souji-Carwash', live: '#' },
     },
     {
       id: 3,
