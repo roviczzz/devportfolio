@@ -24,13 +24,13 @@ export const pinterestConfig = {
   
   // Fallback images if Pinterest API is not configured or fails
   fallbackImages: [
-    '/photo-1.webp',
-    '/photo-2.webp',
-    '/photo-3.webp',
-    '/photo-4.webp',
-    '/photo-5.webp',
-    '/blessings-cafe.webp',
-    '/Souji.webp',
+    '/fallback/asdd.webp',
+    '/fallback/bt.bak.webp',
+    '/fallback/bunnies-road.webp',
+    '/fallback/flying-comets-clouds.webp',
+    '/fallback/Gu57iXAXEAAX5dC.webp',
+    '/fallback/marine-tunnel.webp',
+    '/fallback/Night Swim Three Panel by Jess Engle _ Wall Art.webp',
   ],
   
   // Number of pins to fetch

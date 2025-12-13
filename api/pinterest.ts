@@ -6,6 +6,9 @@ export default async function handler(req: any, res: any) {
 
   const ACCESS_TOKEN = process.env.VITE_PINTEREST_ACCESS_TOKEN;
 
+  console.log('[Pinterest API] Token present:', !!ACCESS_TOKEN);
+  console.log('[Pinterest API] Token starts with:', ACCESS_TOKEN?.substring(0, 10));
+
   // Check if token is configured
   if (!ACCESS_TOKEN) {
     return res.status(400).json({ error: 'Pinterest API token not configured' });
