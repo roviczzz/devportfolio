@@ -1,14 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Github,
   Linkedin,
   Mail,
   Code2,
-  Database,
-  Terminal,
-  Cpu,
   Server,
-  Smartphone,
   Award,
   BookOpen,
   Users,
