@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Github, 
-  Linkedin, 
-  Mail, 
-  Code2, 
-  Database, 
-  Terminal, 
-  Cpu, 
-  Globe, 
-  Server, 
+import {
+  Github,
+  Linkedin,
+  Mail,
+  Code2,
+  Database,
+  Terminal,
+  Cpu,
+  Server,
   Smartphone,
   Award,
   BookOpen,
@@ -16,7 +15,11 @@ import {
   Clock,
   MessageSquare,
   Brain,
-  X
+  X,
+  Briefcase,
+  Shield,
+  Wifi,
+  Zap
 } from 'lucide-react';
 
 interface Project {
@@ -42,7 +45,7 @@ const Home = () => {
       title: 'Smart Cafe',
       date: 'Jan 2025 – Dec 2025',
       subtitle: 'Capstone Project | SMART CAFE : A Complete E-Commerce System for Blessings Cafe',
-      description: 'A Full-Fledged E-Commerce System with Messenger Chatbot for Blessings Cafe',
+      description: 'A Full-Fledged Cafe E-Commerce System and powered by a Messenger Chatbot for Blessings Cafe',
       fullDescription: 'A comprehensive e-commerce platform for Blessings Cafe featuring online ordering, inventory management, customer relationship management, and automated workflow integration. The system streamlines cafe operations while providing customers with a seamless ordering experience.',
       image: 'blessings-cafe.webp',
       technologies: ['EJS', 'Node.js', 'MongoDB', 'N8N'],
@@ -63,20 +66,20 @@ const Home = () => {
     },
     {
       id: 3,
-      title: 'Hiwaga Hackath0n',
-      date: 'July 2025',
-      subtitle: 'Hackathon Participant Reservation Form',
-      description: 'A prototype of a reservation form for Hackathon participants',
-      fullDescription: 'A prototype of a reservation form for Hackathon participants, offering a user-friendly interface for efficient booking and management.',
-      image: 'hiwaga-hackathon.webp',
-      technologies: ['HTML', 'CSS', 'JavaScript'],
-      links: { github: 'https://github.com/roviczzz/hiwaga-hackaton', live: 'https://roviczzz.github.io/hiwaga-hackaton/' },
+      title: 'S-CORE',
+      date: 'Nov 2025 – Dec 2025',
+      subtitle: 'Capstone Project Co-Developer | S-CORE Management System for the Strategic Communications Office of De La Salle University - Dasmarinas',
+      description: 'Job Request Management System for the Strategic Communications Office of De La Salle University - Dasmarinas',
+      fullDescription: 'S-CORE is the official platform for managing approval requests and service requests for the Strategic Communications Office at DLSU-D. It streamlines the process for offices, departments, and organizations to submit requests, track progress, and communicate efficiently with the SCO.',
+      image: 's-core.webp',
+      technologies: ['EJS', 'Node.js', 'MongoDB'],
+      links: { github: 'https://github.com/caryljoycabrera/S-CORE', live: 'https://dlsuds-core.me' },
     },
     {
       id: 4,
       title: 'Hiwaga Hackath0n',
       date: 'July 2025',
-      subtitle: 'Hackathon Participant Reservation Form',
+      subtitle: 'Hackathon participant reservation form',
       description: 'A prototype of a reservation form for Hackathon participants',
       fullDescription: 'A prototype of a reservation form for Hackathon participants, offering a user-friendly interface for efficient booking and management.',
       image: 'hiwaga-hackathon.webp',
@@ -120,6 +123,8 @@ const Home = () => {
       window.history.replaceState(null, '', window.location.pathname);
     }
     window.scrollTo(0, 0);
+    // Set page title
+    document.title = 'Rovic Rodriguez';
   }, []);
 
   return (
@@ -128,7 +133,7 @@ const Home = () => {
       <div className={`navbar ${navInverted ? 'navbar-inverted' : ''}`}>
         <nav>
           <a href="#home" title="Home">
-            <Globe size={24} />
+            <img src="/logo.webp" alt="Home" style={{ width: '24px', height: '24px', filter: navInverted ? 'invert(1)' : 'none' }} />
           </a>
           <a href="#about" title="About">
             <Users size={24} />
@@ -150,16 +155,16 @@ const Home = () => {
         <h2 className="text-3xl mb-8 font-tech opacity-90">
           Full-Stack Web Developer & IT Specialist
         </h2>
-        <div className="flex gap-4" style={{ flexWrap: 'wrap' }}>
-          <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
+        <div className="flex gap-4" style={{ flexWrap: 'wrap', margin: '-0.5rem', padding: '0.5rem' }}>
+          <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3', transformOrigin: 'left' }}>
             <Mail size={20} />
             Contact Me
           </a>
-          <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
+          <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
             <Github size={20} />
             GitHub
           </a>
-          <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
+          <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
             <Linkedin size={20} />
             LinkedIn
           </a>
@@ -169,12 +174,12 @@ const Home = () => {
       {/* About Section */}
       <div className="section-dark">
         <section className="section container" id="about">
-        <h2 className="section-title">ABOUT ME</h2>
+        <h2 className="section-title">About Me</h2>
         <div className="flex flex-col md:flex-row items-center gap-8">
           <div className="w-full md:w-1/3 flex justify-center">
             <div className="relative overflow-hidden rounded-lg">
               <div className="carousel-container">
-                {['photo-1.webp', 'photo-2.webp', 'photo-1.webp'].map((src, idx) => (
+                {['photo-1.webp', 'photo-2.webp', 'photo-3.webp', 'photo-4.webp', 'photo-5.webp'].map((src, idx) => (
                   <img 
                     key={idx}
                     src={src} 
@@ -204,7 +209,7 @@ const Home = () => {
       {/* Education Section */}
       <div className="section-dark">
         <section className="section container" id="education">
-          <h2 className="section-title">EDUCATION</h2>
+          <h2 className="section-title">Education</h2>
           <div className="flex flex-col gap-8">
             <div className="border-l-2 border-[var(--text-light)] pl-6 py-2">
               <div className="flex flex-col md:flex-row justify-between mb-2">
@@ -236,7 +241,7 @@ const Home = () => {
       {/* Tech Stack Section */}
       <div className="section-dark">
         <section className="section container" id="skills">
-        <h2 className="section-title">TECH STACK & TOOLS</h2>
+        <h2 className="section-title">Tech Stack & Tools</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
             { name: 'HTML', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/html-5--v1.png" alt="html-5" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
@@ -274,7 +279,7 @@ const Home = () => {
       {/* Soft Skills Section */}
       <div className="section-dark">
         <section className="section container">
-          <h2 className="section-title">SOFT SKILLS</h2>
+          <h2 className="section-title">Soft Skills</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {[
               { name: 'Adaptability', icon: <Brain size={32} /> },
@@ -288,6 +293,70 @@ const Home = () => {
                   {skill.icon}
                 </div>
                 <h3 className="text-lg font-bold tracking-wide">{skill.name}</h3>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Achievements Section */}
+      <div className="section-dark">
+        <section className="section container">
+          <h2 className="section-title">Experiences</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              {
+                title: "Capstone Project Lead",
+                description: "Led development of Smart Cafe E-Commerce System for Blessings Cafe",
+                icon: <Code2 size={32} />
+              },
+              {
+                title: "Co-Developer",
+                description: "S-CORE Management System for Strategic Communications Office of DLSU-D",
+                icon: <Briefcase size={32} />
+              },
+              {
+                title: "Documentation Committee",
+                description: "DLSU-D College of Information and Computer Studies Student Government",
+                icon: <BookOpen size={32} />
+              },
+              {
+                title: "Logistics Committee",
+                description: "DLSU-D College of Information and Computer Studies Student Government (Previously known as CSCS)",
+                icon: <Users size={32} />
+              },
+              {
+                title: "Master the Mainframe 2020 Certificate",
+                description: "IBM Master the Mainframe 2020",
+                icon: <Server size={32} />
+              },
+              {
+                title: "Introduction to Cybersecurity Certificate",
+                description: "Cisco Networking Academy",
+                icon: <Shield size={32} />
+              },
+              {
+                title: "CyberSecurity Essentials Certificate",
+                description: "Cisco Networking Academy",
+                icon: <Shield size={32} />
+              },
+              {
+                title: "Introduction to IOT Certificate",
+                description: "CISCO Networking Academy",
+                icon: <Wifi size={32} />
+              },
+              {
+                title: "Work Immersion Completion Certificate",
+                description: "Topserve Service Solutions Inc. | Work Immersion Program",
+                icon: <Zap size={32} />
+              },
+            ].map((achievement, idx) => (
+              <div key={idx} className="group flex flex-col p-6 border border-gray-700 bg-white/5 rounded-xl hover:border-[var(--text-light)] hover:bg-white/10 transition-all duration-300 hover:-translate-y-2">
+                <div className="text-gray-400 mb-4 group-hover:text-[var(--text-light)] transition-colors">
+                  {achievement.icon}
+                </div>
+                <h3 className="text-xl font-bold mb-2">{achievement.title}</h3>
+                <p className="text-gray-400 group-hover:text-[var(--text-light)] transition-colors">{achievement.description}</p>
               </div>
             ))}
           </div>

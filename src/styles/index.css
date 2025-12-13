@@ -160,6 +160,29 @@ button {
   z-index: 1;
 }
 
+/* Header grain effect */
+header#home {
+  position: relative;
+  overflow: hidden;
+}
+
+header#home::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)' opacity='0.05'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+header#home > * {
+  position: relative;
+  z-index: 1;
+}
+
 @keyframes parallax-dots {
   0% {
     background-position: 0 0, 40px 20px, 80px 60px, 20px 100px, 60px 40px, 100px 80px, 30px 120px, 90px 10px;
@@ -171,13 +194,13 @@ button {
 
 @keyframes parallax-dots-2 {
   0% {
-    opacity: 0.25;
+    opacity: 0.5;
   }
   50% {
-    opacity: 0.18;
+    opacity: 0.4;
   }
   100% {
-    opacity: 0.25;
+    opacity: 0.5;
   }
 }
 
@@ -218,6 +241,52 @@ button {
   transition: color 0.3s ease, transform 0.3s ease;
   display: flex;
   align-items: center;
+  position: relative;
+}
+
+.navbar a::before {
+  content: attr(title);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.75rem;
+  background-color: #181818;
+  color: #e8e8e3;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+  pointer-events: none;
+  z-index: 1001;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+.navbar a::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 6px solid #181818;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+  pointer-events: none;
+  z-index: 1001;
+}
+
+.navbar a:hover::before,
+.navbar a:hover::after {
+  opacity: 1;
+  visibility: visible;
 }
 
 @media (max-width: 768px) {
@@ -242,6 +311,15 @@ button {
 
 .navbar-inverted a {
   color: var(--text-light);
+}
+
+.navbar-inverted a::before {
+  background-color: rgba(0, 0, 0, 0.8);
+  color: #e8e8e3;
+}
+
+.navbar-inverted a::after {
+  border-bottom-color: rgba(0, 0, 0, 0.8);
 }
 
 .navbar-inverted a:hover {
