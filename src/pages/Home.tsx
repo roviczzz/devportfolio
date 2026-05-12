@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import anime from 'animejs';
 import { Link } from 'react-router-dom';
 import {
   Github,
@@ -18,8 +19,6 @@ import {
   Wifi,
   Zap
 } from 'lucide-react';
-import usePinterestPins from '../hooks/usePinterestPins';
-
 interface Project {
   id: number;
   title: string;
@@ -36,10 +35,19 @@ interface Project {
 const Home = () => {
   const [navInverted, setNavInverted] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const { pins, loading: pinsLoading } = usePinterestPins();
+  const [activeSection, setActiveSection] = useState('home');
 
-  // Masonry grid row spans for visual variety
-  const masonrySpans = [2, 3, 2, 4, 3, 2, 3];
+  const renderHeroLetters = (text: string) => (
+    text.split('').map((char, index) => (
+      <span
+        key={`${char}-${index}`}
+        className="hero-letter"
+        aria-hidden="true"
+      >
+        {char === ' ' ? '\u00A0' : char}
+      </span>
+    ))
+  );
 
   const projects: Project[] = [
     {
@@ -120,6 +128,29 @@ const Home = () => {
   }, [selectedProject]);
 
   useEffect(() => {
+    const sectionIds = ['home', 'about', 'projects', 'contact'];
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter(e => e.isIntersecting);
+      if (visible.length > 0) {
+        const topmost = visible.reduce((a, b) =>
+          a.boundingClientRect.top < b.boundingClientRect.top ? a : b
+        );
+        setActiveSection(topmost.target.id);
+      }
+    }, {
+      rootMargin: '-10% 0px -10% 0px',
+      threshold: 0.1,
+    });
+
+    sectionIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     // Remove hash from URL on page load/refresh and scroll to top
     if (window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname);
@@ -129,92 +160,86 @@ const Home = () => {
     document.title = 'Rovic Rodriguez';
   }, []);
 
+  useEffect(() => {
+    const timeline = anime.timeline({
+      easing: 'spring(1, 80, 10, 0)',
+      duration: 1100,
+      autoplay: true,
+    });
+
+    timeline
+      .add({
+        targets: '.hero-word:first-child .hero-letter',
+        translateY: [36, 0],
+        rotateZ: [-6, 0],
+        opacity: [0, 1],
+        delay: anime.stagger(40, { start: 200 }),
+      })
+      .add(
+        {
+          targets: '.hero-word:last-child .hero-letter',
+          translateY: [40, 0],
+          rotateZ: [-8, 0],
+          opacity: [0, 1],
+          delay: anime.stagger(35, { start: 120 }),
+        },
+        '-=1500'
+      );
+
+    return () => {
+      timeline.pause();
+    };
+  }, []);
+
   return (
     <div className="min-h-screen">
       {/* Navigation */}
       <div className={`navbar ${navInverted ? 'navbar-inverted' : ''}`}>
         <nav>
-          <a href="#home" title="Home">
+          <a href="#home" title="Home" className={activeSection === 'home' ? 'active' : ''}>
             <img src="/logo.webp" alt="Home" style={{ width: '24px', height: '24px', filter: navInverted ? 'invert(1)' : 'none' }} />
           </a>
-          <a href="#about" title="About">
+          <a href="#about" title="About" className={activeSection === 'about' ? 'active' : ''}>
             <Users size={24} />
           </a>
-          <a href="#projects" title="Projects">
+          <a href="#projects" title="Projects" className={activeSection === 'projects' ? 'active' : ''}>
             <Code2 size={24} />
           </a>
-          <a href="#contact" title="Contact">
+          <a href="#contact" title="Contact" className={activeSection === 'contact' ? 'active' : ''}>
             <Mail size={24} />
           </a>
         </nav>
       </div>
 
       {/* Hero Section */}
-      <header id="home" className="hero-section section container">
+      <header id="home" className="hero-section">
         <div className="hero-content">
-          <h1 className="text-6xl mb-4">
-            Rovic <span>Rodriguez</span>
+          <h1 className="hero-heading" aria-label="Rovic Rodriguez">
+            <span className="hero-word" aria-hidden="true">
+              {renderHeroLetters('Rovic')}
+            </span>
+            <span className="hero-word" aria-hidden="true">
+              {renderHeroLetters('Rodriguez')}
+            </span>
           </h1>
-          <h2 className="text-3xl mb-8 font-tech opacity-90">
-            Full-Stack Web Developer & IT Specialist
+          <h2 className="hero-subtitle">
+            A Full-Stack Web Developer
           </h2>
-          <div className="hero-buttons flex gap-4">
-            <a href="mailto:rovic.rodriguez@proton.me" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3', transformOrigin: 'left' }}>
+          <div className="hero-buttons">
+            <a href="mailto:rovic.rodriguez@proton.me" className="hero-btn">
               <Mail size={20} />
-              Contact Me
+              Let's Talk
             </a>
-            <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
-              <Github size={20} />
-              GitHub
-            </a>
-            <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="px-8 py-3 rounded-full hover:opacity-70 hover:scale-105 transition-all font-tech inline-block flex items-center gap-2" style={{ backgroundColor: '#171717', color: '#e8e8e3' }}>
-              <Linkedin size={20} />
-              LinkedIn
-            </a>
-          </div>
-        </div>
-
-        {/* Right Masonry Grid */}
-        <div className="hero-masonry">
-          <div style={{ 
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: '0.5rem',
-            gridAutoRows: '80px'
-          }}>
-            {pinsLoading ? (
-              // Loading skeleton
-              masonrySpans.map((span, index) => (
-                <div 
-                  key={`skeleton-${index}`}
-                  style={{ 
-                    gridRow: `span ${span}`, 
-                    overflow: 'hidden', 
-                    borderRadius: '4px',
-                    backgroundColor: '#374151',
-                    animation: 'pulse 2s infinite'
-                  }} 
-                />
-              ))
-            ) : (
-              // Pinterest pins or fallback images
-              pins.slice(0, 7).map((pin, index) => (
-                <div 
-                  key={pin.id}
-                  style={{ 
-                    gridRow: `span ${masonrySpans[index] || 2}`, 
-                    overflow: 'hidden', 
-                    borderRadius: '4px' 
-                  }}
-                >
-                  <img 
-                    src={pin.imageUrl} 
-                    alt={pin.title || 'Gallery'} 
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                  />
-                </div>
-              ))
-            )}
+            <div className="hero-links">
+              <a href="https://github.com/roviczzz" target="_blank" rel="noopener noreferrer" className="hero-link">
+                <Github size={16} />
+                GitHub
+              </a>
+              <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="hero-link">
+                <Linkedin size={16} />
+                LinkedIn
+              </a>
+            </div>
           </div>
         </div>
       </header>
@@ -240,13 +265,13 @@ const Home = () => {
             </div>
           </div>
           <div className="w-full md:w-2/3">
-            <p className="text-xl leading-relaxed opacity-90 mb-4">
-              I'm in my 4th-year IT course and a Full-Stack Web Developer who thrives at the intersection of creativity and code. My approach centers on building applications that don't just work—they feel right. Whether I'm architecting backend systems or refining user interfaces, I'm driven by the challenge of transforming complex problems into elegant, intuitive solutions.
+            <p className="text-xl leading-relaxed opacity-90 mb-4 text-justify">
+            Inspired by building solutions that matter. Takes a practical approach to development, focusing on proficient output and making sure what gets built actually holds up in production. A collaborative team player who communicates well and adapts easily to new challenges. Driven by a genuine curiosity to keep learning and growing, currently channeling into AI development and automation to build smarter, more efficient workflows.
             </p>
-            <p className="text-xl leading-relaxed opacity-90 mb-4">
+            <p className="text-xl leading-relaxed opacity-90 mb-4 text-justify">
               What sets me apart is my genuine curiosity for emerging technologies and my collaborative mindset. I believe the best products are born from diverse perspectives and iterative refinement. From optimizing database queries to fine-tuning responsive layouts, I'm committed to crafting experiences that users love and codebases that developers enjoy working with.
             </p>
-            <p className="text-xl leading-relaxed opacity-90">
+            <p className="text-xl leading-relaxed opacity-90 text-justify">
               Currently, I'm expanding my expertise in cloud infrastructure and modern web frameworks. When I'm not coding, you'll find me exploring new dev tools, reading discussions about the latest tech trends, tinkering with my machines, or video gaming.
             </p>
           </div>
