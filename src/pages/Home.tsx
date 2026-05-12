@@ -266,13 +266,13 @@ const Home = () => {
           </div>
           <div className="w-full md:w-2/3">
             <p className="text-xl leading-relaxed opacity-90 mb-4 text-justify">
-            Inspired by building solutions that matter. Takes a practical approach to development, focusing on proficient output and making sure what gets built actually holds up in production. A collaborative team player who communicates well and adapts easily to new challenges. Driven by a genuine curiosity to keep learning and growing, currently channeling into AI development and automation to build smarter, more efficient workflows.
+            Full-stack developer focused on building production-ready applications. I prioritize clean architecture, maintainable code, and reliable systems that scale. A collaborative team player with strong communication skills who adapts quickly to new challenges. Currently exploring AI and automation to build smarter workflows.
             </p>
             <p className="text-xl leading-relaxed opacity-90 mb-4 text-justify">
-              What sets me apart is my genuine curiosity for emerging technologies and my collaborative mindset. I believe the best products are born from diverse perspectives and iterative refinement. From optimizing database queries to fine-tuning responsive layouts, I'm committed to crafting experiences that users love and codebases that developers enjoy working with.
+              I believe the best products come from diverse perspectives and iterative refinement. From optimizing database queries to fine-tuning responsive layouts, I'm committed to crafting user-friendly experiences backed by solid engineering.
             </p>
             <p className="text-xl leading-relaxed opacity-90 text-justify">
-              Currently, I'm expanding my expertise in cloud infrastructure and modern web frameworks. When I'm not coding, you'll find me exploring new dev tools, reading discussions about the latest tech trends, tinkering with my machines, or video gaming.
+              When I'm not coding, I'm exploring new dev tools, keeping up with tech trends, tinkering with hardware, or gaming.
             </p>
           </div>
         </div>
@@ -280,31 +280,31 @@ const Home = () => {
       </div>
 
       {/* Education Section */}
-      <div className="section-dark">
+      <div className="section-light">
         <section className="section container" id="education">
-          <h2 className="section-title">Education</h2>
-          <div className="flex flex-col gap-8">
-            <div className="border-l-2 border-[var(--text-light)] pl-6 py-2">
-              <div className="flex flex-col md:flex-row justify-between mb-2">
-                <h3 className="text-2xl font-bold">De La Salle University - Dasmarinas</h3>
-                <span className="font-tech text-[var(--text-light)]">August 2022 - Present</span>
+          <span className="section-title-badge">Education</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="card-container-light">
+              <div className="flex flex-col mb-3">
+                <h3 className="text-xl font-bold">DLSU - Dasmarinas</h3>
+                <span className="font-tech text-sm opacity-60">Aug 2022 - Present</span>
               </div>
-              <p className="text-xl mb-2">Bachelor of Science in Information Technology</p>
-              <div className="flex items-center gap-2 opacity-80">
-                <Award size={18} className="text-[var(--text-light)]" />
-                <p>Consistent Dean’s Lister: 1st Honor’s List (AY 2022 – 2025, 1st -2nd Semester)</p>
+              <p className="text-lg mb-3">BS Information Technology</p>
+              <div className="flex items-center gap-2 text-sm">
+                <Award size={16} />
+                <p>Consistent Dean's Lister — 1st Honor's List (AY 2022–2025)</p>
               </div>
             </div>
 
-            <div className="border-l-2 border-[var(--text-light)] pl-6 py-2">
-              <div className="flex flex-col md:flex-row justify-between mb-2">
-                <h3 className="text-2xl font-bold">De La Salle University - Dasmarinas</h3>
-                <span className="font-tech text-[var(--text-light)]">2020 - 2022</span>
+            <div className="card-container-light">
+              <div className="flex flex-col mb-3">
+                <h3 className="text-xl font-bold">DLSU - Dasmarinas</h3>
+                <span className="font-tech text-sm opacity-60">2020 - 2022</span>
               </div>
-              <p className="text-xl mb-2">Information and Communication Technology</p>
-              <div className="flex items-center gap-2 opacity-80">
-                <Award size={18} className="text-[var(--text-light)]" />
-                <p>With High Honors Award (A.Y. 2021-2022), With Honors Award (A.Y. 2020-2021)</p>
+              <p className="text-lg mb-3">ICT Strand</p>
+              <div className="flex items-center gap-2 text-sm">
+                <Award size={16} />
+                <p>With High Honors (AY 2021–2022), With Honors (AY 2020–2021)</p>
               </div>
             </div>
           </div>
@@ -317,7 +317,7 @@ const Home = () => {
           <h2 className="section-title">Tech Stack & Tools</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="border border-gray-700 p-6 rounded-lg">
+            <div className="card-filled">
               <h3 className="text-xl font-bold tracking-wide mb-4 border-b border-gray-700 pb-2">Tech Stack</h3>
               <div className="grid grid-cols-2 gap-1">
                 {[
@@ -342,7 +342,7 @@ const Home = () => {
               </div>
             </div>
 
-            <div className="border border-gray-700 p-6 rounded-lg">
+            <div className="card-filled">
               <h3 className="text-xl font-bold tracking-wide mb-4 border-b border-gray-700 pb-2">Tools</h3>
               <div className="grid grid-cols-2 gap-1">
                 {[
@@ -365,88 +365,113 @@ const Home = () => {
       </div>
 
       {/* Soft Skills Section */}
-      <div className="section-dark">
+      <div className="section-dark section-darker">
         <section className="section container">
-          <h2 className="section-title">Soft Skills</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          <span className="section-title-badge">Soft Skills</span>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {[
-              { name: 'Adaptability', icon: <Brain size={32} /> },
-              { name: 'Collaboration', icon: <Users size={32} /> },
-              { name: 'Communication', icon: <MessageSquare size={32} /> },
-              { name: 'Time Management', icon: <Clock size={32} /> },
-              { name: 'Problem-Solving', icon: <BookOpen size={32} /> },
+              { name: 'Adaptability', icon: <Brain size={28} /> },
+              { name: 'Collaboration', icon: <Users size={28} /> },
+              { name: 'Communication', icon: <MessageSquare size={28} /> },
+              { name: 'Time Management', icon: <Clock size={28} /> },
+              { name: 'Problem-Solving', icon: <BookOpen size={28} /> },
             ].map((skill) => (
-              <div key={skill.name} className="group flex flex-col items-center text-center p-6 border border-gray-700 bg-white/5 rounded-xl hover:border-[var(--text-light)] hover:bg-white/10 transition-all duration-300 hover:-translate-y-2">
-                <div className="text-gray-400 mb-4 group-hover:text-[var(--text-light)] transition-colors">
+              <div key={skill.name} className="card-filled flex flex-col items-center text-center gap-3">
+                <div className="text-gray-400">
                   {skill.icon}
                 </div>
-                <h3 className="text-lg font-bold tracking-wide">{skill.name}</h3>
+                <h3 className="text-sm font-bold tracking-wide">{skill.name}</h3>
               </div>
             ))}
           </div>
         </section>
       </div>
 
-      {/* Achievements Section */}
-      <div className="section-dark">
+      {/* Experiences Section */}
+      <div className="section-dark section-darkest">
         <section className="section container">
-          <h2 className="section-title">Experiences</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              {
-                title: "Capstone Project Lead",
-                description: "Led development of Smart Cafe E-Commerce System for Blessings Cafe",
-                icon: <Code2 size={32} />
-              },
-              {
-                title: "Co-Developer",
-                description: "S-CORE Management System for Strategic Communications Office of DLSU-D",
-                icon: <Briefcase size={32} />
-              },
-              {
-                title: "Documentation Committee",
-                description: "DLSU-D College of Information and Computer Studies Student Government",
-                icon: <BookOpen size={32} />
-              },
-              {
-                title: "Logistics Committee",
-                description: "DLSU-D College of Information and Computer Studies Student Government (Previously known as CSCS)",
-                icon: <Users size={32} />
-              },
-              {
-                title: "Master the Mainframe 2020 Certificate",
-                description: "IBM Master the Mainframe 2020",
-                icon: <Server size={32} />
-              },
-              {
-                title: "Introduction to Cybersecurity Certificate",
-                description: "Cisco Networking Academy",
-                icon: <Shield size={32} />
-              },
-              {
-                title: "CyberSecurity Essentials Certificate",
-                description: "Cisco Networking Academy",
-                icon: <Shield size={32} />
-              },
-              {
-                title: "Introduction to IOT Certificate",
-                description: "CISCO Networking Academy",
-                icon: <Wifi size={32} />
-              },
-              {
-                title: "Work Immersion Completion Certificate",
-                description: "Topserve Service Solutions Inc. | Work Immersion Program",
-                icon: <Zap size={32} />
-              },
-            ].map((achievement, idx) => (
-              <div key={idx} className="group flex flex-col p-6 border border-gray-700 bg-white/5 rounded-xl hover:border-[var(--text-light)] hover:bg-white/10 transition-all duration-300 hover:-translate-y-2">
-                <div className="text-gray-400 mb-4 group-hover:text-[var(--text-light)] transition-colors">
-                  {achievement.icon}
+          <span className="section-title-badge">Experience</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="card-filled">
+              <h3 className="text-sm font-bold tracking-wide text-gray-400 mb-3 uppercase">Development</h3>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <Code2 size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Capstone Project Lead</p>
+                    <p className="text-sm text-gray-400">Smart Cafe E-Commerce System for Blessings Cafe</p>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold mb-2">{achievement.title}</h3>
-                <p className="text-gray-400 group-hover:text-[var(--text-light)] transition-colors">{achievement.description}</p>
+                <div className="flex items-start gap-3">
+                  <Briefcase size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Co-Developer</p>
+                    <p className="text-sm text-gray-400">S-CORE Management System — DLSU-D Strategic Communications Office</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Zap size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Work Immersion</p>
+                    <p className="text-sm text-gray-400">Topserve Service Solutions Inc.</p>
+                  </div>
+                </div>
               </div>
-            ))}
+            </div>
+
+            <div className="card-filled">
+              <h3 className="text-sm font-bold tracking-wide text-gray-400 mb-3 uppercase">Organizational</h3>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <BookOpen size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Documentation Committee</p>
+                    <p className="text-sm text-gray-400">CICS Student Government — DLSU-D</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Users size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Logistics Committee</p>
+                    <p className="text-sm text-gray-400">CICS Student Government — DLSU-D</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="card-filled">
+              <h3 className="text-sm font-bold tracking-wide text-gray-400 mb-3 uppercase">Certifications</h3>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-3">
+                  <Server size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Master the Mainframe 2020</p>
+                    <p className="text-sm text-gray-400">IBM</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Shield size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Introduction to Cybersecurity</p>
+                    <p className="text-sm text-gray-400">Cisco Networking Academy</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Shield size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Cybersecurity Essentials</p>
+                    <p className="text-sm text-gray-400">Cisco Networking Academy</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Wifi size={20} className="mt-0.5 shrink-0 text-gray-400" />
+                  <div>
+                    <p className="font-bold">Introduction to IoT</p>
+                    <p className="text-sm text-gray-400">Cisco Networking Academy</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -460,7 +485,7 @@ const Home = () => {
             <div 
               key={project.id}
               onClick={() => setSelectedProject(project)}
-              className="project-card"
+              className="project-card card-filled"
             >
               <div className="project-image">
                 <img 

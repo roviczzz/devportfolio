@@ -452,3 +452,78 @@ button:focus-visible {
     opacity: 0.5;
   }
 }
+
+/* Light section */
+.section-light {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  position: relative;
+}
+
+.section-light .section-title {
+  border-bottom-color: var(--text-color);
+}
+
+/* Darker section variant */
+.section-darker {
+  background-color: #111 !important;
+}
+
+/* Darkest section variant */
+.section-darkest {
+  background-color: #0a0a0a !important;
+}
+
+/* Section title with background badge */
+.section-title-badge {
+  display: inline-block;
+  background-color: var(--text-light);
+  color: var(--bg-dark);
+  padding: 0.35rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  font-family: var(--font-tech);
+}
+
+.section-light .section-title-badge {
+  background-color: var(--text-color);
+  color: var(--bg-color);
+}
+
+/* Card container */
+.card-container {
+  border: 1px solid #374151;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  transition: all 0.3s;
+}
+
+.card-container-light {
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  background-color: #ffffff;
+  transition: all 0.3s;
+}
+
+.card-container-light:hover {
+  border-color: #9ca3af;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+}
+
+/* Filled card for dark sections */
+.card-filled {
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid #374151;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  transition: all 0.3s;
+}
+
+.card-filled:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--text-light);
+}
