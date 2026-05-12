@@ -235,7 +235,7 @@ const Home = () => {
                 <Github size={16} />
                 GitHub
               </a>
-              <a href="https://www.linkedin.com/in/rovic-rodriguez/" target="_blank" rel="noopener noreferrer" className="hero-link">
+              <a href="https://www.linkedin.com/in/rovicrodriguez/" target="_blank" rel="noopener noreferrer" className="hero-link">
                 <Linkedin size={16} />
                 LinkedIn
               </a>
@@ -311,41 +311,56 @@ const Home = () => {
         </section>
       </div>
 
-      {/* Tech Stack Section */}
+      {/* Tech Stack & Tools Section */}
       <div className="section-dark">
         <section className="section container" id="skills">
-        <h2 className="section-title">Tech Stack & Tools</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {[
-            { name: 'HTML', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/html-5--v1.png" alt="html-5" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'CSS', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/css3.png" alt="css3" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'JavaScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/javascript.png" alt="javascript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Node.js', icon: <img width="32" height="32" src="https://img.icons8.com/fluency/32/node-js.png" alt="node-js" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Java', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/java-coffee-cup-logo--v1.png" alt="java" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'React', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/react-native.png" alt="react" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'TypeScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/typescript.png" alt="typescript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'C#', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-sharp-logo.png" alt="c-sharp" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'C++', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/c-plus-plus-logo.png" alt="c-plus-plus" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Python', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/python.png" alt="python" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Dart', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/dart-language.png" alt="dart" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'MongoDB', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/mongodb.png" alt="mongodb" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'MySQL', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/mysql-logo.png" alt="mysql" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Firebase', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/firebase.png" alt="firebase" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Docker', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/docker.png" alt="docker" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Kubernetes', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/kubernetes.png" alt="kubernetes" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Android Studio', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/android-studio--v2.png" alt="android-studio" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'GitHub', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/github.png" alt="github" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'IntelliJ IDEA', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/intellij.png" alt="intellij" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'n8n', icon: <img width="32" height="32" src="/resources/n8n-monochrome.webp" alt="n8n" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'VS Code', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/visual-studio.png" alt="vs-code" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-            { name: 'Visual Studio', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/visual-studio.png" alt="visual-studio" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
-          ].map((skill) => (
-            <div key={skill.name} className="flex items-center gap-3 p-4 border border-gray-700 hover:border-[var(--text-light)] transition-colors">
-              <span className="text-[var(--text-light)]">{skill.icon}</span>
-              <span className="font-tech">{skill.name}</span>
+          <h2 className="section-title">Tech Stack & Tools</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="border border-gray-700 p-6 rounded-lg">
+              <h3 className="text-xl font-bold tracking-wide mb-4 border-b border-gray-700 pb-2">Tech Stack</h3>
+              <div className="grid grid-cols-2 gap-1">
+                {[
+                  { name: 'JavaScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/javascript.png" alt="javascript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Node.js', icon: <img width="32" height="32" src="https://img.icons8.com/fluency/32/node-js.png" alt="node-js" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Java', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/java-coffee-cup-logo--v1.png" alt="java" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'React', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/react-native.png" alt="react" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'TypeScript', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/typescript.png" alt="typescript" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Python', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/python.png" alt="python" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Dart', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/dart-language.png" alt="dart" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'MongoDB', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/mongodb.png" alt="mongodb" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'MySQL', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/mysql-logo.png" alt="mysql" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Firebase', icon: <img width="32" height="32" src="https://img.icons8.com/color/32/firebase.png" alt="firebase" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Docker', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/docker.png" alt="docker" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Kubernetes', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/kubernetes.png" alt="kubernetes" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                ].map((skill) => (
+                  <div key={skill.name} className="flex items-center gap-3 p-4 border border-gray-700 hover:border-[var(--text-light)] transition-colors">
+                    <span className="text-[var(--text-light)]">{skill.icon}</span>
+                    <span className="font-tech">{skill.name}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
+
+            <div className="border border-gray-700 p-6 rounded-lg">
+              <h3 className="text-xl font-bold tracking-wide mb-4 border-b border-gray-700 pb-2">Tools</h3>
+              <div className="grid grid-cols-2 gap-1">
+                {[
+                  { name: 'Android Studio', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/android-studio--v2.png" alt="android-studio" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'GitHub', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/github.png" alt="github" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'IntelliJ IDEA', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/intellij.png" alt="intellij" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'n8n', icon: <img width="32" height="32" src="/resources/n8n-monochrome.webp" alt="n8n" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'VS Code', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/visual-studio.png" alt="vs-code" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                  { name: 'Visual Studio', icon: <img width="32" height="32" src="https://img.icons8.com/ios-filled/32/visual-studio.png" alt="visual-studio" style={{ filter: 'brightness(0) saturate(100%) invert(1)' }} /> },
+                ].map((skill) => (
+                  <div key={skill.name} className="flex items-center gap-3 p-4 border border-gray-700 hover:border-[var(--text-light)] transition-colors">
+                    <span className="text-[var(--text-light)]">{skill.icon}</span>
+                    <span className="font-tech">{skill.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -439,7 +454,7 @@ const Home = () => {
       {/* Projects Section */}
       <div className="section-dark">
         <section className="section container" id="projects">
-        <h2 className="section-title">Projects & Activities</h2>
+        <h2 className="section-title">Projects</h2>
         <div className="projects-grid">
           {projects.map((project) => (
             <div 
