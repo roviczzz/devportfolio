@@ -450,6 +450,7 @@ body {
   .hero-section {
     flex-direction: column;
     text-align: center;
+    align-items: center;
   }
   .hero-info {
     align-items: center;
