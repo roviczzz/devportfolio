@@ -1,15 +1,26 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-// ─── WORD POOL ───
-const WORDS = [
-  'const','function','async','await','return','import','export','interface',
-  'useState','component','render','promise','callback','middleware','deploy',
-  'docker','pipeline','boolean','string','number','typeof','null','undefined',
-  'console','debug','fetch','response','request','server','client','socket',
-  'query','schema','index','error','catch','throw','class','extends','static',
-  'module','config','proxy','route','param','token','parse','build','lint',
-  'test','mock','hook','ref','effect','memo','context','reducer','dispatch',
-];
+// ─── WORD POOLS ───
+const POOLS = {
+  english: [
+    'the','be','to','of','and','a','in','that','have','it','for','not','on','with','he','as','you','do','at','this','but','his','by','from','they','we','say','her','she','or','an','will','my','one','all','would','there','their','what','so','up','out','if','about','who','get','which','go','me','when','make','can','like','time','no','just','him','know','take','people','into','year','your','good','some','could','them','see','other','than','then','now','look','only','come','its','over','think','also','back','after','use','two','how','our','work','first','well','way','even','new','want','because','any','these','give','day','most','us'
+  ],
+  coding: [
+    'const','function','async','await','return','import','export','interface',
+    'useState','component','render','promise','callback','middleware','deploy',
+    'docker','pipeline','boolean','string','number','typeof','null','undefined',
+    'console','debug','fetch','response','request','server','client','socket',
+    'query','schema','index','error','catch','throw','class','extends','static',
+    'module','config','proxy','route','param','token','parse','build','lint',
+    'test','mock','hook','ref','effect','memo','context','reducer','dispatch',
+  ],
+  animals: [
+    'persian','maine','coon','siamese','ragdoll','sphynx','bengal','abyssinian',
+    'birman','oriental','bulldog','beagle','poodle','rottweiler','dachshund',
+    'corgi','husky','pug','boxer','chihuahua','dalmatian','spaniel','terrier',
+    'mastiff','collie','greyhound','akita','shiba','malamute','setter','hound'
+  ]
+};
 
 // ─── GALLERY IMAGES ───
 const GALLERY_IMAGES = [
@@ -17,17 +28,19 @@ const GALLERY_IMAGES = [
   '/gallery/4383c48ac4464ac7dd230f60ed7031e2dbdc5885.jpg',
   '/gallery/a_man_riding_a_horse.jpg',
   '/gallery/f1102514704.png',
-  '/gallery/i could take u there downloaded from SpotiSongDownloader.jpg',
+  '/gallery/car.jpg',
   '/gallery/vv005ypibiy61.png',
 ];
 
 // ─── TYPING TEST ───
 function TypingTest() {
   const [duration, setDuration] = useState(30);
+  const [mode, setMode] = useState<keyof typeof POOLS>('english');
   const [timeLeft, setTimeLeft] = useState(30);
   const [started, setStarted] = useState(false);
   const [finished, setFinished] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
+  const [isRestarting, setIsRestarting] = useState(false);
   const [wordList, setWordList] = useState<string[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [input, setInput] = useState('');
@@ -37,25 +50,27 @@ function TypingTest() {
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const generateWords = useCallback(() => {
-    const shuffled = [...WORDS].sort(() => Math.random() - 0.5);
+  const generateWords = useCallback((currentMode: keyof typeof POOLS = mode) => {
+    const shuffled = [...POOLS[currentMode]].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 30);
-  }, []);
+  }, [mode]);
 
-  const reset = useCallback((dur: number) => {
+  const reset = useCallback((dur: number, newMode?: keyof typeof POOLS) => {
     if (timerRef.current) clearInterval(timerRef.current);
+    const m = newMode || mode;
+    if (newMode) setMode(newMode);
     setDuration(dur);
     setTimeLeft(dur);
     setStarted(false);
     setFinished(false);
-    setIsFocused(false);
+    setIsRestarting(false);
     setCurrentIdx(0);
     setInput('');
     setCorrect(0);
     setIncorrect(0);
     setTotalChars(0);
-    setWordList(generateWords());
-  }, [generateWords]);
+    setWordList(generateWords(m));
+  }, [generateWords, mode]);
 
   useEffect(() => { setWordList(generateWords()); }, [generateWords]);
 
@@ -75,6 +90,19 @@ function TypingTest() {
       return () => { if (timerRef.current) clearInterval(timerRef.current); };
     }
   }, [started, timeLeft]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (isFocused) {
+        setIsFocused(false);
+        inputRef.current?.blur();
+      }
+    };
+    if (isFocused) {
+      window.addEventListener('scroll', handleScroll, { passive: true });
+      return () => window.removeEventListener('scroll', handleScroll);
+    }
+  }, [isFocused]);
 
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -126,41 +154,69 @@ function TypingTest() {
       <div className="wc-typing" onClick={() => inputRef.current?.focus()}>
         {!isFocused && (
           <div className="wc-typing-overlay" onClick={handleStartClick}>
+            <img src="/logo-800x800.png" alt="Logo" className="wc-typing-logo" />
             <div className="wc-typing-title">Typing Test</div>
-            <button className="wc-typing-start-btn">Start</button>
+            <p className="wc-typing-start-text">Click to start</p>
           </div>
         )}
         <div className="wc-typing-tabs">
-        {[15, 30, 60].map(d => (
-          <button
-            key={d}
-            className={`wc-typing-tab ${duration === d ? 'active' : ''}`}
-            onClick={(e) => { e.stopPropagation(); reset(d); }}
-          >
-            {d === 60 ? '1m' : `${d}s`}
-          </button>
-        ))}
-      </div>
+          <div className="wc-typing-tab-group">
+            {(['english', 'coding', 'animals'] as const).map(m => (
+              <button
+                key={m}
+                className={`wc-typing-tab ${mode === m ? 'active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); reset(duration, m); }}
+              >
+                {m === 'animals' ? 'cats & dogs' : m}
+              </button>
+            ))}
+          </div>
+          <div className="wc-typing-tab-group">
+            {[15, 30, 60].map(d => (
+              <button
+                key={d}
+                className={`wc-typing-tab ${duration === d ? 'active' : ''}`}
+                onClick={(e) => { e.stopPropagation(); reset(d); }}
+              >
+                {d === 60 ? '1m' : `${d}s`}
+              </button>
+            ))}
+          </div>
+        </div>
       <div className="wc-typing-words">
-        {wordList.slice(currentIdx, currentIdx + 8).map((w, i) => (
-          <span key={currentIdx + i} className={`wc-word ${i === 0 ? 'current' : ''}`}>
-            {i === 0 ? w.split('').map((ch, ci) => {
-              let cls = '';
-              if (ci < input.length) {
-                cls = input[ci] === ch ? 'char-correct' : 'char-wrong';
-              }
-              return <span key={ci} className={cls}>{ch}</span>;
-            }) : w}
-            {' '}
-          </span>
-        ))}
+        {isRestarting ? (
+          <div style={{ color: '#ea4656', textAlign: 'center', margin: 'auto' }}>Press Enter to confirm restart</div>
+        ) : (
+          wordList.slice(currentIdx, currentIdx + 8).map((w, i) => (
+            <span key={currentIdx + i} className={`wc-word ${i === 0 ? 'current' : ''}`}>
+              {i === 0 ? w.split('').map((ch, ci) => {
+                let cls = '';
+                if (ci < input.length) {
+                  cls = input[ci] === ch ? 'char-correct' : 'char-wrong';
+                }
+                return <span key={ci} className={cls}>{ch}</span>;
+              }) : w}
+              {' '}
+            </span>
+          ))
+        )}
       </div>
       <input
         ref={inputRef}
         className="wc-typing-input"
         value={input}
         onChange={handleInput}
-        onBlur={() => setIsFocused(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            setIsRestarting(true);
+          } else if (e.key === 'Enter' && isRestarting) {
+            e.preventDefault();
+            reset(duration);
+          } else {
+            setIsRestarting(false);
+          }
+        }}
         autoComplete="off"
         spellCheck={false}
       />
@@ -363,6 +419,10 @@ export default function WidgetCarousel() {
       onTouchEnd={handleTouchEnd}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
+      onScroll={(e) => {
+        e.currentTarget.scrollLeft = 0;
+        e.currentTarget.scrollTop = 0;
+      }}
     >
       <div className="wc-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <div className="wc-slide"><TypingTest /></div>

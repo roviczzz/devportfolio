@@ -4,6 +4,8 @@ import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
 import 'react-cmdk/dist/cmdk.css';
 import ProjectModal, { type Project } from '../components/ProjectModal';
 import WidgetCarousel from '../components/WidgetCarousel';
+import DeskCarousel from '../components/DeskCarousel';
+import PhotoCarousel from '../components/PhotoCarousel';
 
 const PROJECTS_DATA: Project[] = [
   {
@@ -157,17 +159,33 @@ const Home = () => {
               </p>
               <br></br>
               <p className="about-text">
-              My approach to development comes from building practical software, including capstone projects, personal blogs, and web applications. I evaluate software by how it performs in production, and I work alongside other developers to integrate components, review code, and debug issues. Currently, my work centers on AI development and automation. I build custom scripts and integrations that automate routine tasks, which helps systems run consistently with less manual intervention.
+              My approach to development comes from building practical software, including capstone projects, personal blogs, and web applications. I evaluate software by how it performs in production, and I work alongside other developers to integrate components, review code, and debug issues.
+              </p>
+              <br></br>
+              <p className="about-text">
+              Currently, my work centers on AI development and automation. I build custom scripts and integrations that automate routine tasks, which helps systems run consistently with less manual intervention.
             </p>
           </section>
         </div>
 
         <div className="top-right hero-widgets">
-          <div className="widget widget-small">
-            <img src="/photo-2.webp" alt="Decorative widget small" />
+          <div className="widget-wrapper">
+            <div className="widget widget-small desk-widget">
+              <DeskCarousel />
+            </div>
+            <p className="widget-label">What's on my desk</p>
           </div>
-          <div className="widget widget-large">
-            <WidgetCarousel />
+          <div className="widget-wrapper">
+            <div className="widget widget-large">
+              <WidgetCarousel />
+            </div>
+            <p className="widget-label">Interactables</p>
+          </div>
+          <div className="widget-wrapper">
+            <div className="widget widget-large photo-widget">
+              <PhotoCarousel />
+            </div>
+            <p className="widget-label">Gallery</p>
           </div>
         </div>
       </div>

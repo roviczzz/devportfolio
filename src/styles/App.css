@@ -175,7 +175,134 @@ body {
   align-items: center;
   justify-content: flex-end;
   padding-bottom: 0;
-  background: #ffffff;
+  background: #1e2025;
+}
+
+.photo-widget {
+  width: 280px;
+  height: 190px;
+  display: flex;
+  background: transparent;
+}
+
+.photo-widget img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.desk-widget {
+  padding: 12px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  background: rgba(37, 39, 57, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+}
+
+.widget-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.widget-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #86868b;
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.desk-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0 0 8px 0;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  z-index: 2;
+}
+
+.desk-carousel {
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.desk-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.desk-slide {
+  min-width: 100%;
+  height: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.center-items {
+  justify-content: center;
+}
+
+.desk-slide img {
+  width: calc(33.333% - 5.33px);
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.6);
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  -webkit-user-drag: none;
+}
+
+.desk-track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.desk-slide {
+  min-width: 100%;
+  height: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.center-items {
+  justify-content: center;
+}
+
+.desk-slide img {
+  width: calc(33.333% - 5.33px);
+  height: 100%;
+  object-fit: contain;
+  transform: scale(1.9);
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+}
+
+.desk-slide:nth-child(2) img:nth-child(1) {
+  transform: scale(1);
+}
+
+.desk-slide:nth-child(2) img:nth-child(1):active {
+  transform: scale(0.9) rotate(-3deg);
+}
+
+.desk-slide img:active {
+  transform: scale(0.9) rotate(-3deg);
 }
 
 .page-control {
@@ -197,6 +324,7 @@ body {
 }
 .dot.active {
   opacity: 1;
+  background: #ea4656;
 }
 
 /* About */
@@ -597,15 +725,24 @@ body {
   position: absolute;
   bottom: 8px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, 20px);
   z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s ease;
+}
+
+.widget-large:hover .wc-dots {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
 }
 
 /* ─── Typing Test (MonkeyType theme) ─── */
 .wc-typing {
   width: 100%;
   height: 100%;
-  background: #323437;
+  background: transparent;
   display: flex;
   flex-direction: column;
   padding: 8px 12px;
@@ -616,9 +753,15 @@ body {
 
 .wc-typing-tabs {
   display: flex;
-  gap: 2px;
+  justify-content: space-between;
+  width: 100%;
   margin-bottom: 6px;
-  align-self: center;
+  background: transparent;
+}
+
+.wc-typing-tab-group {
+  display: flex;
+  gap: 2px;
   background: rgba(255,255,255,0.06);
   border-radius: 4px;
   padding: 2px;
@@ -638,8 +781,8 @@ body {
 }
 
 .wc-typing-tab.active {
-  color: #e03c3d;
-  background: rgba(224, 60, 61, 0.12);
+  color: #ea4656;
+  background: rgba(234, 70, 86, 0.12);
 }
 
 .wc-typing-tab:hover {
@@ -664,11 +807,13 @@ body {
 }
 
 .char-correct {
-  color: #e03c3d;
+  color: #ea4656;
 }
 
 .char-wrong {
-  color: #ca4754;
+  color: #ea4656;
+  background: rgba(234, 70, 86, 0.2);
+  border-radius: 2px;
 }
 
 .wc-typing-input {
@@ -702,7 +847,7 @@ body {
 
 .wc-typing-timer-fill {
   height: 100%;
-  background: #e03c3d;
+  background: #ea4656;
   border-radius: 2px;
   transition: width 1s linear;
 }
@@ -719,7 +864,7 @@ body {
 .wc-typing-wpm {
   font-size: 40px;
   font-weight: 700;
-  color: #e03c3d;
+  color: #ea4656;
 }
 
 .wc-typing-wpm-label {
@@ -747,7 +892,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #f5f5f7;
+  background: transparent;
   gap: 6px;
   padding: 6px;
   position: relative;
@@ -821,7 +966,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f5f7;
+  background: transparent;
   padding: 8px;
   cursor: pointer;
 }
@@ -845,40 +990,36 @@ body {
 .wc-typing-overlay {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(30, 32, 37, 0.85);
   backdrop-filter: blur(4px);
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   cursor: pointer;
 }
 
 .wc-typing-title {
   font-size: 20px;
   font-weight: 700;
-  color: #111827;
+  color: #ffffff;
   font-family: var(--font-heading);
 }
 
-.wc-typing-start-btn {
-  background: #e03c3d;
-  color: white;
-  border: none;
-  padding: 8px 24px;
-  border-radius: 8px;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(224, 60, 61, 0.3);
+.wc-typing-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  filter: invert(1);
 }
 
-.wc-typing-start-btn:hover {
-  background: #c82c2d;
-  transform: scale(1.05);
+.wc-typing-start-text {
+  font-size: 13px;
+  color: #a1a1aa;
+  margin: 0;
+  font-weight: 500;
+  font-family: 'SF Pro Text', sans-serif;
 }
 
