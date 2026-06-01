@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { getOptimizedUrl } from '../utils/images';
 
 // ─── WORD POOLS ───
 const POOLS = {
@@ -31,6 +32,10 @@ const GALLERY_IMAGES = [
   '/gallery/car.jpg',
   '/gallery/vv005ypibiy61.png',
 ];
+
+interface WidgetCarouselProps {
+  galleryImages?: string[];
+}
 
 // ─── TYPING TEST ───
 function TypingTest() {
@@ -239,13 +244,12 @@ function TypingTest() {
 // ─── SLIDING PUZZLE ───
 import { RefreshCw, Image as ImageIcon } from 'lucide-react';
 
-function SlidingPuzzle() {
+function SlidingPuzzle({ images }: { images: string[] }) {
   const [tiles, setTiles] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [won, setWon] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
-
-  const currentImage = GALLERY_IMAGES[imgIdx];
+  const currentImage = getOptimizedUrl(images[imgIdx], 320, 320);
 
   const isSolvable = (arr: number[]) => {
     let inv = 0;
@@ -286,7 +290,7 @@ function SlidingPuzzle() {
   };
 
   const cycleImage = () => {
-    setImgIdx((i) => (i + 1) % GALLERY_IMAGES.length);
+    setImgIdx((i) => (i + 1) % images.length);
     shuffle();
   };
 
@@ -333,8 +337,9 @@ function SlidingPuzzle() {
 }
 
 // ─── SHUFFLE GALLERY ───
-function ShuffleGallery() {
-  const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4, 5]);
+function ShuffleGallery({ images: rawImages }: { images: string[] }) {
+  const images = rawImages.map(u => getOptimizedUrl(u, 200, 200));
+  const [order, setOrder] = useState<number[]>(images.map((_, i) => i));
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const shuffleOrder = useCallback(() => {
@@ -363,7 +368,7 @@ function ShuffleGallery() {
             key={imgIdx}
             className="wc-gallery-item"
             style={{
-              backgroundImage: `url(${GALLERY_IMAGES[imgIdx]})`,
+              backgroundImage: `url(${images[imgIdx]})`,
               order: pos,
             }}
           />
@@ -374,7 +379,8 @@ function ShuffleGallery() {
 }
 
 // ─── CAROUSEL ───
-export default function WidgetCarousel() {
+export default function WidgetCarousel({ galleryImages }: WidgetCarouselProps) {
+  const images = galleryImages?.length ? galleryImages : GALLERY_IMAGES;
   const [active, setActive] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -426,8 +432,8 @@ export default function WidgetCarousel() {
     >
       <div className="wc-track" style={{ transform: `translateX(-${active * 100}%)` }}>
         <div className="wc-slide"><TypingTest /></div>
-        <div className="wc-slide"><SlidingPuzzle /></div>
-        <div className="wc-slide"><ShuffleGallery /></div>
+        <div className="wc-slide"><SlidingPuzzle images={images} /></div>
+        <div className="wc-slide"><ShuffleGallery images={images} /></div>
       </div>
       <div className="page-control wc-dots">
         {[0, 1, 2].map(i => (

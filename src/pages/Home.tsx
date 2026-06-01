@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MapPin, ChevronRight } from 'lucide-react';
+import { getOptimizedUrl } from '../utils/images';
 import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
 import 'react-cmdk/dist/cmdk.css';
 import ProjectModal, { type Project } from '../components/ProjectModal';
@@ -115,7 +116,7 @@ const Home = () => {
 
   const experienceContent = experiences.length > 0 ? experiences.map((exp) => (
     <div className="list-item-row" key={exp.id}>
-      {exp.image_url && <img src={exp.image_url} alt={exp.company || ''} className="item-image" />}
+      {exp.image_url && <img src={getOptimizedUrl(exp.image_url, 120, 120)} alt={exp.company || ''} className="item-image" loading="lazy" decoding="async" />}
       <div className="item-text-group">
         <h3 className="item-title">{exp.title}</h3>
         <p className="item-subtitle">
@@ -219,7 +220,7 @@ const Home = () => {
         <div className="top-left">
           <section className="hero-section">
             <div className="hero-profile-container">
-              <img src="/photo-1.webp" alt="Rovic Rodriguez" className="hero-profile-pic" />
+              <img src="/photo-1.webp" alt="Rovic Rodriguez" className="hero-profile-pic" loading="lazy" decoding="async" />
             </div>
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
@@ -246,9 +247,9 @@ const Home = () => {
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
-                {w.type === 'desk' && <DeskCarousel />}
-                {w.type === 'interactives' && <WidgetCarousel />}
-                {w.type === 'photo' && <PhotoCarousel />}
+                {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
+                {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} />}
+                {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
               </div>
               <p className="widget-label">{w.name}</p>
             </div>

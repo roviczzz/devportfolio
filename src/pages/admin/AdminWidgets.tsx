@@ -8,6 +8,8 @@ import { useSpring, a } from 'react-spring';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
+import MultiImageUploader from '../../components/admin/MultiImageUploader';
+import PhotoPositionModal from '../../components/admin/PhotoPositionModal';
 import DeskCarousel from '../../components/DeskCarousel';
 import WidgetCarousel from '../../components/WidgetCarousel';
 import PhotoCarousel from '../../components/PhotoCarousel';
@@ -27,6 +29,7 @@ export default function AdminWidgets() {
   const [formType, setFormType] = useState('');
   const [formConfig, setFormConfig] = useState('{}');
   const [deleting, setDeleting] = useState<Widget | null>(null);
+  const [posModalUrl, setPosModalUrl] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -101,11 +104,11 @@ export default function AdminWidgets() {
       return (
         <>
           <div style={{ marginBottom: '1rem' }}>
-            <label className="admin-label">Image Paths (one per line)</label>
-            <textarea className="admin-textarea" rows={4}
-              value={images.join('\n')}
-              onChange={(e) => updateCfg('images', e.target.value.split('\n').filter(Boolean))}
-              style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem' }}
+            <label className="admin-label">Desk Images</label>
+            <MultiImageUploader
+              images={images}
+              onChange={(urls) => updateCfg('images', urls)}
+              folder="desk"
             />
           </div>
           <div style={{ marginBottom: '1rem' }}>
@@ -118,43 +121,137 @@ export default function AdminWidgets() {
     }
     if (formType === 'interactives') {
       const slides = (parsedConfig.slides as string[]) || ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
+      const gallery = (parsedConfig.gallery as string[]) || [];
       const allSlides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
       return (
-        <div style={{ marginBottom: '1rem' }}>
-          <label className="admin-label">Slides</label>
-          {allSlides.map(s => (
-            <label key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: '0.85rem', cursor: 'pointer' }}>
-              <input type="checkbox" checked={slides.includes(s)}
-                onChange={(e) => {
-                  const next = e.target.checked
-                    ? [...slides, s]
-                    : slides.filter(x => x !== s);
-                  updateCfg('slides', next);
-                }}
-              />
-              {s}
-            </label>
-          ))}
-        </div>
+        <>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Gallery Images</label>
+            <MultiImageUploader
+              images={gallery}
+              onChange={(urls) => updateCfg('gallery', urls)}
+              folder="gallery"
+            />
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Slides</label>
+            {allSlides.map(s => (
+              <label key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: '0.85rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={slides.includes(s)}
+                  onChange={(e) => {
+                    const next = e.target.checked
+                      ? [...slides, s]
+                      : slides.filter(x => x !== s);
+                    updateCfg('slides', next);
+                  }}
+                />
+                {s}
+              </label>
+            ))}
+          </div>
+        </>
       );
     }
     if (formType === 'photo') {
       const photos = (parsedConfig.photos as string[]) || [];
-      const interval = (parsedConfig.interval as number) || 300000;
+      const photoPositions = (parsedConfig.photoPositions as Record<string, { x: number; y: number }>) || {};
+      const intervalMs = (parsedConfig.interval as number) || 300000;
+      const intervalUnit = (parsedConfig.intervalUnit as string) || (intervalMs >= 60000 ? 'minutes' : 'seconds');
+      const displayValue = intervalUnit === 'minutes' ? intervalMs / 60000 : intervalMs / 1000;
       return (
         <>
           <div style={{ marginBottom: '1rem' }}>
-            <label className="admin-label">Photo Paths (one per line)</label>
-            <textarea className="admin-textarea" rows={4}
-              value={photos.join('\n')}
-              onChange={(e) => updateCfg('photos', e.target.value.split('\n').filter(Boolean))}
-              style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem' }}
+            <label className="admin-label">Photos</label>
+            <MultiImageUploader
+              images={photos}
+              onChange={(urls) => updateCfg('photos', urls)}
+              folder="photo-self"
             />
           </div>
+          {photos.length > 0 && (
+            <details style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
+              <summary style={{ cursor: 'pointer', color: '#1d1d1f', fontWeight: 500, marginBottom: 8 }}>
+                Photo Positions
+              </summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {photos.map((url, i) => {
+                  const pos = photoPositions[url] || { x: 50, y: 50 };
+                  return (
+                    <div key={url} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+                      <div
+                        onClick={() => setPosModalUrl(url)}
+                        style={{
+                          position: 'relative', width: 40, height: 32, borderRadius: 5, overflow: 'hidden',
+                          cursor: 'pointer', flexShrink: 0, border: '1px solid #e0e0e0',
+                        }}
+                      >
+                        <img src={url} alt=""
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pos.x}% ${pos.y}%`, pointerEvents: 'none' }} />
+                        <div style={{
+                          position: 'absolute', inset: 0,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          background: 'rgba(0,0,0,0.25)', opacity: 0,
+                          transition: 'opacity 0.15s', fontSize: '0.65rem', color: '#fff',
+                        }}
+                          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
+                        >
+                          adjust
+                        </div>
+                      </div>
+                      <span style={{ fontSize: '0.75rem', color: '#86868b', width: 16, flexShrink: 0 }}>{i + 1}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#555' }}>X: {pos.x}% Y: {pos.y}%</span>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm"
+                        style={{ fontSize: '0.7rem', padding: '2px 8px' }}
+                        onClick={() => setPosModalUrl(url)}
+                      >
+                        Adjust
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          )}
+
+          {posModalUrl && (() => {
+            const pos = photoPositions[posModalUrl] || { x: 50, y: 50 };
+            return (
+              <PhotoPositionModal
+                src={posModalUrl}
+                initialX={pos.x}
+                initialY={pos.y}
+                onSave={(x, y) => {
+                  updateCfg('photoPositions', { ...photoPositions, [posModalUrl]: { x, y } });
+                }}
+                onClose={() => setPosModalUrl(null)}
+              />
+            );
+          })()}
           <div style={{ marginBottom: '1rem' }}>
-            <label className="admin-label">Interval (ms)</label>
-            <input className="admin-input" type="number" value={interval}
-              onChange={(e) => updateCfg('interval', Number(e.target.value))} />
+            <label className="admin-label">Interval</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input className="admin-input" type="number" value={displayValue}
+                min={1}
+                style={{ width: 100 }}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  updateCfg('interval', intervalUnit === 'minutes' ? val * 60000 : val * 1000);
+                }}
+              />
+              <select className="admin-input" value={intervalUnit}
+                style={{ width: 100 }}
+                onChange={(e) => {
+                  const newUnit = e.target.value;
+                  updateCfg('intervalUnit', newUnit);
+                }}
+              >
+                <option value="seconds">seconds</option>
+                <option value="minutes">minutes</option>
+              </select>
+            </div>
           </div>
         </>
       );
@@ -344,7 +441,7 @@ export default function AdminWidgets() {
                 <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
                   {w.type === 'desk' && <DeskCarousel />}
                   {w.type === 'interactives' && <WidgetCarousel />}
-                  {w.type === 'photo' && <PhotoCarousel />}
+                  {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
                 </div>
                 <p className="widget-label">{w.name}</p>
               </div>

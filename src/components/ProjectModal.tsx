@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, Github, ArrowLeft } from 'lucide-react';
+import { getOptimizedUrl } from '../utils/images';
 
 export interface Project {
   id: string;
@@ -32,16 +33,17 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
             <div className="modal-images">
               {allImages[activeIdx] && (
                 <div className="modal-images-left">
-                  <img src={allImages[activeIdx]} alt="Main" className="modal-img-main" />
+                  <img src={getOptimizedUrl(allImages[activeIdx], 600, 340)} alt="Main" className="modal-img-main" loading="lazy" decoding="async" />
                 </div>
               )}
               {allImages.length > 1 && (
                 <div className="modal-images-right">
                   {allImages.map((img, idx) => (
                     idx !== activeIdx && (
-                      <img key={idx} src={img} alt={`Sub ${idx + 1}`} className="modal-img-sub"
+                      <img key={idx} src={getOptimizedUrl(img, 280, 210)} alt={`Sub ${idx + 1}`} className="modal-img-sub"
                         onClick={() => setActiveIdx(idx)}
                         style={{ cursor: 'pointer' }}
+                        loading="lazy" decoding="async"
                       />
                     )
                   ))}

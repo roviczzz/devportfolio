@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { getOptimizedUrl } from '../utils/images';
 
 const DESK_ITEMS = [
   { src: '/desk/cat-box.png', alt: 'cat box' },
@@ -8,7 +9,14 @@ const DESK_ITEMS = [
   { src: '/desk/tom.png', alt: 'tom' },
 ];
 
-export default function DeskCarousel() {
+interface DeskCarouselProps {
+  images?: string[];
+}
+
+export default function DeskCarousel({ images }: DeskCarouselProps) {
+  const items = images?.length
+    ? images.map(src => ({ src: getOptimizedUrl(src, 180, 170), alt: src.split('/').pop()?.split('.')[0] || 'item' }))
+    : DESK_ITEMS;
   const [slide, setSlide] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -72,13 +80,13 @@ export default function DeskCarousel() {
     >
       <div className="desk-track" style={{ transform: `translateX(-${slide * 100}%)` }}>
         <div className="desk-slide">
-          {DESK_ITEMS.slice(0, 3).map((item, i) => (
-            <img key={i} src={item.src} alt={item.alt} draggable={false} />
+          {items.slice(0, 3).map((item, i) => (
+            <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
           ))}
         </div>
         <div className="desk-slide center-items">
-          {DESK_ITEMS.slice(3, 5).map((item, i) => (
-            <img key={i} src={item.src} alt={item.alt} draggable={false} />
+          {items.slice(3, 5).map((item, i) => (
+            <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
           ))}
         </div>
       </div>
