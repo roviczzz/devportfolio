@@ -1,0 +1,57 @@
+import { Outlet, NavLink, useNavigate, Link } from 'react-router-dom';
+import { supabase } from '../../utils/supabase';
+import { FadeInUp } from '../../components/admin/Animations';
+
+const navItems = [
+  { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/experiences', label: 'Experiences' },
+  { to: '/admin/tech-stack', label: 'Tech Stack' },
+  { to: '/admin/certificates', label: 'Certificates' },
+  { to: '/admin/about', label: 'About' },
+  { to: '/admin/widgets', label: 'Widgets' },
+  { to: '/admin/projects', label: 'Projects' },
+];
+
+export default function DashboardLayout() {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate('/admin/login');
+  };
+
+  return (
+    <div className="admin-layout">
+      <aside className="admin-sidebar">
+        <div className="admin-sidebar-header">
+          <h2>Dashboard</h2>
+          <Link to="/" className="back-link">&larr; Back to portfolio</Link>
+        </div>
+
+        <nav className="admin-nav">
+          {navItems.map((item, i) => (
+            <FadeInUp key={item.to} delay={i * 30}>
+              <NavLink
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
+              >
+                {item.label}
+              </NavLink>
+            </FadeInUp>
+          ))}
+        </nav>
+
+        <div className="admin-sidebar-footer">
+          <button onClick={handleLogout} className="admin-btn" style={{ width: '100%', justifyContent: 'center' }}>
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      <main className="admin-main">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

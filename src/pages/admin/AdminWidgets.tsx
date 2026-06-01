@@ -1,0 +1,354 @@
+import { useEffect, useState, useRef } from 'react';
+import { supabase } from '../../utils/supabase';
+import type { Widget } from '../../utils/types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faGripVertical, faEye, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { SlideDown, FadeInUp } from '../../components/admin/Animations';
+import { useSpring, a } from 'react-spring';
+import CollapsibleCard from '../../components/admin/CollapsibleCard';
+import ConfirmModal from '../../components/admin/ConfirmModal';
+import LoadingSpinner from '../../components/admin/LoadingSpinner';
+import DeskCarousel from '../../components/DeskCarousel';
+import WidgetCarousel from '../../components/WidgetCarousel';
+import PhotoCarousel from '../../components/PhotoCarousel';
+
+export default function AdminWidgets() {
+  const [items, setItems] = useState<Widget[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const previewSpring = useSpring({
+    transform: showPreview ? 'translateX(0)' : 'translateX(100%)',
+    opacity: showPreview ? 1 : 0,
+    config: { tension: 280, friction: 28 },
+  });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formType, setFormType] = useState('');
+  const [formConfig, setFormConfig] = useState('{}');
+  const [deleting, setDeleting] = useState<Widget | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    supabase.from('widgets').select('*').order('sort_order').then(({ data }) => {
+      if (data) setItems(data as Widget[]);
+      setLoading(false);
+    });
+  }, []);
+
+  const reloadItems = async () => {
+    const { data } = await supabase.from('widgets').select('*').order('sort_order');
+    if (data) setItems(data as Widget[]);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let parsed: Record<string, unknown> = {};
+    try { parsed = JSON.parse(formConfig); } catch { parsed = {}; }
+    const payload = { name: formName, type: formType, config: parsed };
+    if (editingId) {
+      await supabase.from('widgets').update(payload).eq('id', editingId);
+    } else {
+      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+      await supabase.from('widgets').insert({ ...payload, sort_order: maxOrder + 1 });
+    }
+    setAdding(false);
+    setEditingId(null);
+    resetForm();
+    reloadItems();
+  };
+
+  const handleEdit = (item: Widget) => {
+    setFormName(item.name);
+    setFormType(item.type);
+    setFormConfig(JSON.stringify(item.config, null, 2));
+    setEditingId(item.id);
+  };
+
+  const handleDelete = async (id: string) => {
+    await supabase.from('widgets').delete().eq('id', id);
+    setDeleting(null);
+    reloadItems();
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    resetForm();
+  };
+
+  const resetForm = () => {
+    setFormName('');
+    setFormType('');
+    setFormConfig('{}');
+  };
+
+  const toggleEnabled = async (item: Widget) => {
+    await supabase.from('widgets').update({ is_enabled: !item.is_enabled }).eq('id', item.id);
+    reloadItems();
+  };
+
+  const parsedConfig = (() => { try { return JSON.parse(formConfig) as Record<string, unknown>; } catch { return {}; } })();
+
+  const updateCfg = (key: string, value: unknown) => {
+    const p = { ...parsedConfig, [key]: value };
+    setFormConfig(JSON.stringify(p, null, 2));
+  };
+
+  const cfgTypeFields = () => {
+    if (formType === 'desk') {
+      const images = (parsedConfig.images as string[]) || [];
+      const autoAdvance = (parsedConfig.autoAdvance as number) || 15000;
+      return (
+        <>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Image Paths (one per line)</label>
+            <textarea className="admin-textarea" rows={4}
+              value={images.join('\n')}
+              onChange={(e) => updateCfg('images', e.target.value.split('\n').filter(Boolean))}
+              style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem' }}
+            />
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Auto-advance (ms)</label>
+            <input className="admin-input" type="number" value={autoAdvance}
+              onChange={(e) => updateCfg('autoAdvance', Number(e.target.value))} />
+          </div>
+        </>
+      );
+    }
+    if (formType === 'interactives') {
+      const slides = (parsedConfig.slides as string[]) || ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
+      const allSlides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
+      return (
+        <div style={{ marginBottom: '1rem' }}>
+          <label className="admin-label">Slides</label>
+          {allSlides.map(s => (
+            <label key={s} style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: '0.85rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={slides.includes(s)}
+                onChange={(e) => {
+                  const next = e.target.checked
+                    ? [...slides, s]
+                    : slides.filter(x => x !== s);
+                  updateCfg('slides', next);
+                }}
+              />
+              {s}
+            </label>
+          ))}
+        </div>
+      );
+    }
+    if (formType === 'photo') {
+      const photos = (parsedConfig.photos as string[]) || [];
+      const interval = (parsedConfig.interval as number) || 300000;
+      return (
+        <>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Photo Paths (one per line)</label>
+            <textarea className="admin-textarea" rows={4}
+              value={photos.join('\n')}
+              onChange={(e) => updateCfg('photos', e.target.value.split('\n').filter(Boolean))}
+              style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem' }}
+            />
+          </div>
+          <div style={{ marginBottom: '1rem' }}>
+            <label className="admin-label">Interval (ms)</label>
+            <input className="admin-input" type="number" value={interval}
+              onChange={(e) => updateCfg('interval', Number(e.target.value))} />
+          </div>
+        </>
+      );
+    }
+    return null;
+  };
+
+  const formFields = (
+    <>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Name</label>
+        <input className="admin-input" value={formName} onChange={(e) => setFormName(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Type</label>
+        <select className="admin-input" value={formType} onChange={(e) => { setFormType(e.target.value); setFormConfig('{}'); }}>
+          <option value="">-- select type --</option>
+          <option value="desk">Desk</option>
+          <option value="interactives">Interactables</option>
+          <option value="photo">Photo Gallery</option>
+        </select>
+      </div>
+      {formType && cfgTypeFields()}
+      <details style={{ marginBottom: '1rem', fontSize: '0.8rem', color: '#86868b' }}>
+        <summary style={{ cursor: 'pointer' }}>Advanced: Raw JSON config</summary>
+        <textarea
+          className="admin-textarea"
+          value={formConfig}
+          onChange={(e) => setFormConfig(e.target.value)}
+          rows={5}
+          style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem', marginTop: '0.5rem' }}
+        />
+      </details>
+    </>
+  );
+
+  return (
+    <div>
+      <div className="admin-page-header">
+        <h2><FontAwesomeIcon icon={faGripVertical} style={{color: "#ff2d55", marginRight: 8}} /> Widgets</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <button className="admin-btn admin-btn-sm" onClick={() => setShowPreview(!showPreview)}>
+            <FontAwesomeIcon icon={faEye} style={{ marginRight: 4 }} /> Preview
+          </button>
+          <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); resetForm(); }}>+ Add</button>
+        </div>
+      </div>
+
+      <SlideDown visible={adding}>
+        <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+          <div className="admin-card-body">
+            <form onSubmit={handleSave}>
+              {formFields}
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="submit" className="admin-btn admin-btn-primary">Create</button>
+                <button type="button" className="admin-btn" onClick={() => setAdding(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </SlideDown>
+
+      {loading ? <LoadingSpinner /> : items.map((item, i) => {
+        const isEditing = editingId === item.id;
+        return (
+          <FadeInUp key={item.id} delay={i * 20}>
+            <div
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={async (e) => {
+                e.preventDefault();
+                const fromIdx = Number(e.dataTransfer.getData('text/plain'));
+                if (fromIdx === i) return;
+                const a = items[fromIdx];
+                const b = items[i];
+                await supabase.from('widgets').update({ sort_order: b.sort_order }).eq('id', a.id);
+                await supabase.from('widgets').update({ sort_order: a.sort_order }).eq('id', b.id);
+                reloadItems();
+              }}
+              style={{ opacity: 1 }}
+            >
+            <CollapsibleCard
+              open={isEditing ? true : undefined}
+              info={
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                    <FontAwesomeIcon icon={faGripVertical} />
+                  </span>
+                  <div className="admin-item-info">
+                    <div className="admin-item-title">
+                      {item.name}
+                      <span
+                        onClick={(e) => { e.stopPropagation(); toggleEnabled(item); }}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', marginLeft: 8,
+                          fontSize: '0.7rem', cursor: 'pointer', gap: 4,
+                          color: item.is_enabled ? '#30d158' : '#86868b',
+                        }}
+                      >
+                        <span style={{
+                          width: 8, height: 8, borderRadius: '50%',
+                          background: item.is_enabled ? '#30d158' : '#86868b',
+                          display: 'inline-block',
+                        }} />
+                        {item.is_enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <div className="admin-item-subtitle">{item.type}</div>
+                  </div>
+                </div>
+              }
+              actions={
+                isEditing ? (
+                  <>
+                    <button className="admin-btn admin-btn-sm admin-btn-primary" onClick={(e) => { e.stopPropagation(); formRef.current?.requestSubmit(); }}>Update</button>
+                    <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); cancelEdit(); }}>Cancel</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); handleEdit(item); }}>Edit</button>
+                    <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); setDeleting(item); }}>Delete</button>
+                  </>
+                )
+              }
+              details={
+                isEditing ? (
+                  <form ref={formRef} onSubmit={handleSave}>
+                    {formFields}
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button type="submit" className="admin-btn admin-btn-primary">Update</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div style={{ fontSize: '0.85rem', color: '#555' }}>
+                    <p style={{ margin: 0 }}>Type: {item.type}</p>
+                    <p style={{ margin: '0.25rem 0 0' }}>Order: {item.sort_order}</p>
+                    {item.config && Object.keys(item.config).length > 0 && (
+                      <pre style={{ fontSize: '0.75rem', marginTop: '0.25rem', background: '#f5f5f7', padding: '0.5rem', borderRadius: 4 }}>{JSON.stringify(item.config, null, 2)}</pre>
+                    )}
+                  </div>
+                )
+              }
+            />
+          </div>
+          </FadeInUp>
+        );
+      })}
+
+      {deleting && (
+        <ConfirmModal
+          message={`Delete widget "${deleting.name}"?`}
+          onConfirm={() => handleDelete(deleting.id)}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+
+      {showPreview && (
+        <div
+          onClick={() => setShowPreview(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 900,
+            background: 'rgba(0,0,0,0.3)',
+          }}
+        />
+      )}
+
+      <a.div style={{
+        ...previewSpring,
+        position: 'fixed', right: 0, top: 0, height: '100vh', width: 520,
+        background: '#f5f5f7', zIndex: 950, overflowY: 'auto',
+        boxShadow: '-4px 0 24px rgba(0,0,0,0.12)',
+      }}>
+        <div style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e0e0e0', background: '#fff' }}>
+          <strong style={{ fontSize: '0.9rem', color: '#1d1d1f' }}>Widget Preview</strong>
+          <button className="admin-btn admin-btn-sm" onClick={() => setShowPreview(false)}>
+            <FontAwesomeIcon icon={faXmark} />
+          </button>
+        </div>
+        <div style={{ padding: '1.25rem', display: 'flex', justifyContent: 'center' }}>
+          <div className="top-right hero-widgets">
+            {items.filter(w => w.is_enabled).map((w) => (
+              <div className="widget-wrapper" key={w.id}>
+                <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
+                  {w.type === 'desk' && <DeskCarousel />}
+                  {w.type === 'interactives' && <WidgetCarousel />}
+                  {w.type === 'photo' && <PhotoCarousel />}
+                </div>
+                <p className="widget-label">{w.name}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </a.div>
+    </div>
+  );
+}

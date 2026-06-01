@@ -1,0 +1,57 @@
+export interface Experience {
+  id: string;
+  title: string;
+  company: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string | null;
+  image_url: string | null;
+  created_at: string;
+}
+
+export interface TechStackItem {
+  id: string;
+  name: string;
+  category: string | null;
+  icon_url: string | null;
+  created_at: string;
+}
+
+export interface Certificate {
+  id: string;
+  name: string;
+  issuer: string | null;
+  date_issued: string | null;
+  url: string | null;
+  image_url: string | null;
+  created_at: string;
+}
+
+export interface About {
+  id: string;
+  content: string;
+  updated_at: string;
+}
+
+export interface Widget {
+  id: string;
+  name: string;
+  type: string;
+  config: Record<string, unknown>;
+  is_enabled: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  role: string;
+  desc: string;
+  fullDesc: string;
+  tags: string[];
+  images: string[];
+  websiteUrl?: string;
+  sourceUrl?: string;
+  created_at: string;
+}

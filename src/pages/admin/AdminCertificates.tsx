@@ -1,0 +1,170 @@
+import { useEffect, useState, useRef } from 'react';
+import { supabase } from '../../utils/supabase';
+import ImageUploader from '../../components/admin/ImageUploader';
+import type { Certificate } from '../../utils/types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCertificate } from '@fortawesome/free-solid-svg-icons';
+import { SlideDown, FadeInUp } from '../../components/admin/Animations';
+import CollapsibleCard from '../../components/admin/CollapsibleCard';
+import ConfirmModal from '../../components/admin/ConfirmModal';
+import LoadingSpinner from '../../components/admin/LoadingSpinner';
+
+const emptyForm = { name: '', issuer: '', date_issued: '', url: '', image_url: '' };
+
+export default function AdminCertificates() {
+  const [items, setItems] = useState<Certificate[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [deleting, setDeleting] = useState<Certificate | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
+      if (data) setItems(data as Certificate[]);
+      setLoading(false);
+    });
+  }, []);
+
+  const reloadItems = async () => {
+    const { data } = await supabase.from('certificates').select('*').order('date_issued', { ascending: false });
+    if (data) setItems(data as Certificate[]);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingId) {
+      await supabase.from('certificates').update(form).eq('id', editingId);
+    } else {
+      await supabase.from('certificates').insert(form);
+    }
+    setAdding(false);
+    setEditingId(null);
+    setForm(emptyForm);
+    reloadItems();
+  };
+
+  const handleEdit = (item: Certificate) => {
+    setForm({
+      name: item.name,
+      issuer: item.issuer || '',
+      date_issued: item.date_issued || '',
+      url: item.url || '',
+      image_url: item.image_url || '',
+    });
+    setEditingId(item.id);
+  };
+
+  const handleDelete = async (id: string) => {
+    await supabase.from('certificates').delete().eq('id', id);
+    setDeleting(null);
+    reloadItems();
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm(emptyForm);
+  };
+
+  const formFields = (
+    <>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Name</label>
+        <input className="admin-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Issuer</label>
+        <input className="admin-input" value={form.issuer} onChange={(e) => setForm({ ...form, issuer: e.target.value })} />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Date Issued</label>
+        <input className="admin-input" type="date" value={form.date_issued} onChange={(e) => setForm({ ...form, date_issued: e.target.value })} />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Credential URL</label>
+        <input className="admin-input" type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Image</label>
+        <ImageUploader onUpload={(url) => setForm({ ...form, image_url: url })} currentUrl={form.image_url} />
+      </div>
+    </>
+  );
+
+  return (
+    <div>
+      <div className="admin-page-header">
+        <h2><FontAwesomeIcon icon={faCertificate} style={{color: "#ff2d55", marginRight: 8}} /> Certificates</h2>
+        <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); setForm(emptyForm); }}>+ Add</button>
+      </div>
+
+      <SlideDown visible={adding}>
+        <div className="admin-card" style={{ marginBottom: '1.5rem' }}>
+          <div className="admin-card-body">
+            <form onSubmit={handleSave}>
+              {formFields}
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="submit" className="admin-btn admin-btn-primary">Create</button>
+                <button type="button" className="admin-btn" onClick={() => setAdding(false)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </SlideDown>
+
+      {loading ? <LoadingSpinner /> : items.map((item, i) => (
+        <FadeInUp key={item.id} delay={i * 20}>
+          <CollapsibleCard
+            open={editingId === item.id ? true : undefined}
+            info={
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                {item.image_url && (
+                  <img src={item.image_url} alt="" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+                )}
+                <div className="admin-item-info">
+                  <div className="admin-item-title">{item.name}</div>
+                  <div className="admin-item-subtitle">{item.issuer}</div>
+                </div>
+              </div>
+            }
+            actions={
+              editingId === item.id ? (
+                <>
+                  <button className="admin-btn admin-btn-sm admin-btn-primary" onClick={(e) => { e.stopPropagation(); formRef.current?.requestSubmit(); }}>Update</button>
+                  <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); cancelEdit(); }}>Cancel</button>
+                </>
+              ) : (
+                <>
+                  <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); handleEdit(item); }}>Edit</button>
+                  <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); setDeleting(item); }}>Delete</button>
+                </>
+              )
+            }
+            details={
+              editingId === item.id ? (
+                <form ref={formRef} onSubmit={handleSave}>
+                  {formFields}
+                </form>
+              ) : (
+                <div style={{ fontSize: '0.85rem', color: '#555', lineHeight: 1.5 }}>
+                  {item.issuer && <p style={{ margin: 0 }}>Issuer: {item.issuer}</p>}
+                  {item.date_issued && <p style={{ margin: '0.25rem 0 0' }}>Date: {item.date_issued}</p>}
+                  {item.url && <p style={{ margin: '0.25rem 0 0' }}><a href={item.url} target="_blank" rel="noreferrer" style={{ color: '#ff2d55' }}>Credential URL &rarr;</a></p>}
+                </div>
+              )
+            }
+          />
+        </FadeInUp>
+      ))}
+
+      {deleting && (
+        <ConfirmModal
+          message={`Delete certificate "${deleting.name}"?`}
+          onConfirm={() => handleDelete(deleting.id)}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+    </div>
+  );
+}

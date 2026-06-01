@@ -6,67 +6,8 @@ import ProjectModal, { type Project } from '../components/ProjectModal';
 import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
 import PhotoCarousel from '../components/PhotoCarousel';
-
-const PROJECTS_DATA: Project[] = [
-  {
-    id: 'smart-cafe',
-    title: 'Smart Cafe',
-    role: 'Lead Project Developer',
-    desc: 'A Full-Fledged Cafe E-Commerce System and powered by a Messenger Chatbot for Blessings Cafe',
-    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
-    tags: ['React', 'Typescript', 'Supabase'],
-    images: [],
-    websiteUrl: '#',
-    sourceUrl: '#'
-  },
-  {
-    id: 'fretmojo',
-    title: 'FretMojo',
-    role: 'Developed Capstone Project',
-    desc: 'A guitar-maintenance booking management system for Fret Mojo',
-    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
-    tags: ['React', 'Typescript', 'Node.js'],
-    images: [],
-    websiteUrl: '#',
-  },
-  {
-    id: 'hiwaga',
-    title: 'Hiwaga Hackath0n',
-    role: 'School Project',
-    desc: 'Reservation prototype form for Hackathon participants',
-    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
-    tags: ['Javascript', 'React'],
-    images: [],
-    sourceUrl: '#'
-  },
-  {
-    id: 'score',
-    title: 'S-CORE',
-    role: 'Co-Developed Capstone Project',
-    desc: 'Job Request Management System for the Strategic Communications Office of De La Salle University - Dasmarinas',
-    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
-    tags: ['React', 'Tailwind CSS', 'PostgresSQL'],
-    images: [],
-  }
-];
-
-const CERTIFICATIONS_DATA = [
-  {
-    id: 'aws-micro',
-    title: 'Microcredential Preview Experience',
-    issuer: 'AWS • 2026'
-  },
-  {
-    id: 'dlsu-best-capstone',
-    title: 'Certificate of Nomination for Best Capstone',
-    issuer: 'De La Salle University - Dasmariñas • 2026'
-  },
-  {
-    id: 'topserve-immersion',
-    title: 'Work Immersion Program',
-    issuer: 'Topserve Service Solutions Inc. • 2022'
-  }
-];
+import { supabase } from '../utils/supabase';
+import type { Experience, TechStackItem, Certificate, Widget } from '../utils/types';
 
 const Home = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -74,12 +15,47 @@ const Home = () => {
   const [cmdkSearch, setCmdkSearch] = useState('');
   const [cmdkPage, setCmdkPage] = useState<'root' | 'projects' | 'certs'>('root');
 
+  const [aboutText, setAboutText] = useState('');
+  const [experiences, setExperiences] = useState<Experience[]>([]);
+  const [techStack, setTechStack] = useState<TechStackItem[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [widgets, setWidgets] = useState<Widget[]>([]);
+
+  useEffect(() => {
+    supabase.from('about').select('content').limit(1).then(({ data }) => {
+      if (data && data.length > 0) setAboutText(data[0].content);
+    });
+    supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
+      if (data) setExperiences(data as Experience[]);
+    });
+    supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
+      if (data) setTechStack(data as TechStackItem[]);
+    });
+    supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
+      if (data) setCertificates(data as Certificate[]);
+    });
+    supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
+      if (data) setProjects(data as Project[]);
+    });
+    supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
+      if (data) setWidgets(data as Widget[]);
+    });
+  }, []);
+
+  const groupedTech = techStack.reduce<Record<string, TechStackItem[]>>((acc, item) => {
+    const cat = item.category || 'Other';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(item);
+    return acc;
+  }, {});
+
   const filteredProjects = filterItems(
     [
       {
         heading: 'Projects',
         id: 'projects',
-        items: PROJECTS_DATA.map((p) => ({
+        items: projects.map((p) => ({
           id: p.id,
           children: (
             <div className="cmdk-custom-item">
@@ -103,15 +79,15 @@ const Home = () => {
       {
         heading: 'Certifications',
         id: 'certs',
-        items: CERTIFICATIONS_DATA.map((c) => ({
+        items: certificates.map((c) => ({
           id: c.id,
           children: (
             <div className="cmdk-custom-item">
-              <span className="cmdk-custom-item-title">{c.title}</span>
+              <span className="cmdk-custom-item-title">{c.name}</span>
               <span className="cmdk-custom-item-subtitle">{c.issuer}</span>
             </div>
           ),
-          keywords: [c.title, c.issuer]
+          keywords: [c.name, c.issuer || '']
         }))
       }
     ],
@@ -126,12 +102,121 @@ const Home = () => {
     document.title = 'Rovic Rodriguez | Full Stack Web Developer';
   }, []);
 
+  const techStackContent = Object.entries(groupedTech).map(([category, items]) => (
+    <div className="tech-category" key={category}>
+      <h3 className="tech-cat-title">{category}</h3>
+      <div className="tech-list">
+        {items.map((item) => (
+          <span className="tech-item" key={item.id}>{item.name}</span>
+        ))}
+      </div>
+    </div>
+  ));
+
+  const experienceContent = experiences.length > 0 ? experiences.map((exp) => (
+    <div className="list-item-row" key={exp.id}>
+      {exp.image_url && <img src={exp.image_url} alt={exp.company || ''} className="item-image" />}
+      <div className="item-text-group">
+        <h3 className="item-title">{exp.title}</h3>
+        <p className="item-subtitle">
+          {exp.company}{exp.start_date ? ` • ${exp.start_date.slice(0, 4)}` : ''}{exp.end_date ? `-${exp.end_date.slice(0, 4)}` : ''}
+        </p>
+      </div>
+    </div>
+  )) : (
+    <>
+      <div className="list-item-row">
+        <img src="/experiences/matchme.png" alt="Match Me Auto Group" className="item-image" />
+        <div className="item-text-group">
+          <h3 className="item-title">Full Stack Web Developer & Project Lead</h3>
+          <p className="item-subtitle">Match Me Auto Group • Internship • 2026</p>
+        </div>
+      </div>
+      <div className="list-item-row">
+        <img src="/experiences/cicssg.png" alt="DLSU-D CICSSG" className="item-image" />
+        <div className="item-text-group">
+          <h3 className="item-title">Media & Technicals, Logistics Committee</h3>
+          <p className="item-subtitle">DLSU-D CICSSG • 2024-2026</p>
+        </div>
+      </div>
+      <div className="list-item-row">
+        <img src="/experiences/sot.png" alt="Saints of Today" className="item-image" />
+        <div className="item-text-group">
+          <h3 className="item-title">Media Member</h3>
+          <p className="item-subtitle">Saints of Today • 2025</p>
+        </div>
+      </div>
+      <div className="list-item-row">
+        <img src="/experiences/dlsud.png" alt="De La Salle University - Dasmarinas" className="item-image" />
+        <div className="item-text-group">
+          <h3 className="item-title">BS Information Technology</h3>
+          <p className="item-subtitle">De La Salle University - Dasmarinas • 2026</p>
+        </div>
+      </div>
+    </>
+  );
+
+  const certificatesContent = certificates.length > 0 ? certificates.map((cert) => (
+    <div className="list-item" key={cert.id}>
+      <h3 className="item-title">{cert.name}</h3>
+      <p className="item-subtitle">{cert.issuer}</p>
+    </div>
+  )) : (
+    <>
+      <div className="list-item">
+        <h3 className="item-title">Microcredential Preview Experience</h3>
+        <p className="item-subtitle">AWS • 2026</p>
+      </div>
+      <div className="list-item">
+        <h3 className="item-title">Certificate of Nomination for Best Capstone</h3>
+        <p className="item-subtitle">De La Salle University - Dasmariñas • 2026</p>
+      </div>
+      <div className="list-item">
+        <h3 className="item-title">Work Immersion Program</h3>
+        <p className="item-subtitle">Topserve Service Solutions Inc. • 2022</p>
+      </div>
+    </>
+  );
+
+  const projectsContent = projects.length > 0 ? projects.map((project) => (
+    <div
+      key={project.id}
+      className="list-item clickable"
+      onClick={() => setSelectedProject(project)}
+    >
+      <h3 className="item-title">{project.title}</h3>
+      <p className="item-meta">{project.role}</p>
+      <p className="item-desc">{project.desc}</p>
+    </div>
+  )) : (
+    <>
+      <div className="list-item clickable" onClick={() => setSelectedProject(PROJECTS_FALLBACK[0])}>
+        <h3 className="item-title">Smart Cafe</h3>
+        <p className="item-meta">Lead Project Developer</p>
+        <p className="item-desc">A Full-Fledged Cafe E-Commerce System and powered by a Messenger Chatbot for Blessings Cafe</p>
+      </div>
+      <div className="list-item clickable" onClick={() => setSelectedProject(PROJECTS_FALLBACK[1])}>
+        <h3 className="item-title">FretMojo</h3>
+        <p className="item-meta">Developed Capstone Project</p>
+        <p className="item-desc">A guitar-maintenance booking management system for Fret Mojo</p>
+      </div>
+      <div className="list-item clickable" onClick={() => setSelectedProject(PROJECTS_FALLBACK[2])}>
+        <h3 className="item-title">Hiwaga Hackath0n</h3>
+        <p className="item-meta">School Project</p>
+        <p className="item-desc">Reservation prototype form for Hackathon participants</p>
+      </div>
+      <div className="list-item clickable" onClick={() => setSelectedProject(PROJECTS_FALLBACK[3])}>
+        <h3 className="item-title">S-CORE</h3>
+        <p className="item-meta">Co-Developed Capstone Project</p>
+        <p className="item-desc">Job Request Management System for the Strategic Communications Office of De La Salle University - Dasmarinas</p>
+      </div>
+    </>
+  );
+
   return (
     <div className="landing-page">
-      {/* Top Section: Hero + About on left, Widgets on right */}
       <div className="top-layout">
         <div className="top-left">
-          {/* Hero Section */}
           <section className="hero-section">
             <div className="hero-profile-container">
               <img src="/photo-1.webp" alt="Rovic Rodriguez" className="hero-profile-pic" />
@@ -151,121 +236,70 @@ const Home = () => {
             </div>
           </section>
 
-          {/* About Section */}
           <section className="about-section">
             <h2 className="section-title">About</h2>
-            <p className="about-text">
-              Hi! I'm Rovic Rodriguez, a full stack web developer working toward agentic development. I have a passion for coding, learning, and building solutions.
-              </p>
-              <br></br>
-              <p className="about-text">
-              My approach to development comes from building practical software, including capstone projects, personal blogs, and web applications. I evaluate software by how it performs in production, and I work alongside other developers to integrate components, review code, and debug issues.
-              </p>
-              <br></br>
-              <p className="about-text">
-              Currently, my work centers on AI development and automation. I build custom scripts and integrations that automate routine tasks, which helps systems run consistently with less manual intervention.
-            </p>
+            <p className="about-text">{aboutText}</p>
           </section>
         </div>
 
         <div className="top-right hero-widgets">
-          <div className="widget-wrapper">
-            <div className="widget widget-small desk-widget">
-              <DeskCarousel />
+          {widgets.map((w) => (
+            <div className="widget-wrapper" key={w.id}>
+              <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
+                {w.type === 'desk' && <DeskCarousel />}
+                {w.type === 'interactives' && <WidgetCarousel />}
+                {w.type === 'photo' && <PhotoCarousel />}
+              </div>
+              <p className="widget-label">{w.name}</p>
             </div>
-            <p className="widget-label">What's on my desk</p>
-          </div>
-          <div className="widget-wrapper">
-            <div className="widget widget-large">
-              <WidgetCarousel />
-            </div>
-            <p className="widget-label">Interactables</p>
-          </div>
-          <div className="widget-wrapper">
-            <div className="widget widget-large photo-widget">
-              <PhotoCarousel />
-            </div>
-            <p className="widget-label">Gallery</p>
-          </div>
+          ))}
         </div>
       </div>
 
       <div className="two-col">
-        {/* Tech Stack Section */}
         <section className="tech-stack-section">
           <h2 className="section-title">Tech Stack</h2>
-          
-          <div className="tech-category">
-            <h3 className="tech-cat-title">Frontend</h3>
-            <div className="tech-list">
-              <span className="tech-item">Javascript</span>
-              <span className="tech-item">Typescript</span>
-              <span className="tech-item">React</span>
-              <span className="tech-item">Tailwind CSS</span>
-            </div>
-          </div>
-
-          <div className="tech-category">
-            <h3 className="tech-cat-title">Backend</h3>
-            <div className="tech-list">
-              <span className="tech-item">Node.js</span>
-              <span className="tech-item">PostgresSQL</span>
-              <span className="tech-item">MongoDB</span>
-              <span className="tech-item">Supabase</span>
-            </div>
-          </div>
-
-          <div className="tech-category">
-            <h3 className="tech-cat-title">DevOps</h3>
-            <div className="tech-list">
-              <span className="tech-item">DigitalOcean</span>
-              <span className="tech-item">AWS</span>
-              <span className="tech-item">Docker</span>
-              <span className="tech-item">Github</span>
-            </div>
-          </div>
+          {techStackContent || (
+            <>
+              <div className="tech-category">
+                <h3 className="tech-cat-title">Frontend</h3>
+                <div className="tech-list">
+                  <span className="tech-item">Javascript</span>
+                  <span className="tech-item">Typescript</span>
+                  <span className="tech-item">React</span>
+                  <span className="tech-item">Tailwind CSS</span>
+                </div>
+              </div>
+              <div className="tech-category">
+                <h3 className="tech-cat-title">Backend</h3>
+                <div className="tech-list">
+                  <span className="tech-item">Node.js</span>
+                  <span className="tech-item">PostgresSQL</span>
+                  <span className="tech-item">MongoDB</span>
+                  <span className="tech-item">Supabase</span>
+                </div>
+              </div>
+              <div className="tech-category">
+                <h3 className="tech-cat-title">DevOps</h3>
+                <div className="tech-list">
+                  <span className="tech-item">DigitalOcean</span>
+                  <span className="tech-item">AWS</span>
+                  <span className="tech-item">Docker</span>
+                  <span className="tech-item">Github</span>
+                </div>
+              </div>
+            </>
+          )}
         </section>
 
-        {/* Experience Section */}
         <section className="experiences-section">
           <h2 className="section-title">Experience</h2>
           <div className="list-group">
-            <div className="list-item-row">
-              <img src="/experiences/matchme.png" alt="Match Me Auto Group" className="item-image" />
-              <div className="item-text-group">
-                <h3 className="item-title">Full Stack Web Developer & Project Lead</h3>
-                <p className="item-subtitle">Match Me Auto Group • Internship • 2026</p>
-              </div>
-            </div>
-            
-            <div className="list-item-row">
-              <img src="/experiences/cicssg.png" alt="DLSU-D CICSSG" className="item-image" />
-              <div className="item-text-group">
-                <h3 className="item-title">Media & Technicals, Logistics Committee</h3>
-                <p className="item-subtitle">DLSU-D CICSSG • 2024-2026</p>
-              </div>
-            </div>
-
-            <div className="list-item-row">
-              <img src="/experiences/sot.png" alt="Saints of Today" className="item-image" />
-              <div className="item-text-group">
-                <h3 className="item-title">Media Member</h3>
-                <p className="item-subtitle">Saints of Today • 2025</p>
-              </div>
-            </div>
-
-            <div className="list-item-row">
-              <img src="/experiences/dlsud.png" alt="De La Salle University - Dasmarinas" className="item-image" />
-              <div className="item-text-group">
-                <h3 className="item-title">BS Information Technology</h3>
-                <p className="item-subtitle">De La Salle University - Dasmarinas • 2026</p>
-              </div>
-            </div>
+            {experienceContent}
           </div>
         </section>
       </div>
 
-      {/* Projects Section */}
       <section className="projects-section">
         <div className="section-header-row">
           <h2 className="section-title">Projects</h2>
@@ -274,22 +308,11 @@ const Home = () => {
           </button>
         </div>
         <div className="two-col">
-          {PROJECTS_DATA.map(project => (
-            <div 
-              key={project.id} 
-              className="list-item clickable"
-              onClick={() => setSelectedProject(project)}
-            >
-              <h3 className="item-title">{project.title}</h3>
-              <p className="item-meta">{project.role}</p>
-              <p className="item-desc">{project.desc}</p>
-            </div>
-          ))}
+          {projectsContent}
         </div>
       </section>
 
       <div className="two-col">
-        {/* Certifications Section */}
         <section className="certifications-section">
           <div className="section-header-row">
             <h2 className="section-title">Certifications</h2>
@@ -298,16 +321,10 @@ const Home = () => {
             </button>
           </div>
           <div className="list-group">
-            {CERTIFICATIONS_DATA.map((cert) => (
-              <div className="list-item" key={cert.id}>
-                <h3 className="item-title">{cert.title}</h3>
-                <p className="item-subtitle">{cert.issuer}</p>
-              </div>
-            ))}
+            {certificatesContent}
           </div>
         </section>
 
-        {/* Social Links Section */}
         <section className="social-links-section">
           <h2 className="section-title">Social Links</h2>
           <div className="list-group">
@@ -320,7 +337,6 @@ const Home = () => {
                 </div>
               </div>
             </a>
-
             <a href="https://github.com/roviczzz" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
                 <img src="/socials/github.png" alt="Github" className="item-image" />
@@ -330,7 +346,6 @@ const Home = () => {
                 </div>
               </div>
             </a>
-
             <a href="https://www.linkedin.com/in/rovicrodriguez/" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
                 <img src="/socials/linkedin.png" alt="LinkedIn" className="item-image" />
@@ -349,9 +364,9 @@ const Home = () => {
       </footer>
 
       {selectedProject && (
-        <ProjectModal 
-          project={selectedProject} 
-          onClose={() => setSelectedProject(null)} 
+        <ProjectModal
+          project={selectedProject}
+          onClose={() => setSelectedProject(null)}
         />
       )}
 
@@ -421,5 +436,32 @@ const Home = () => {
     </div>
   );
 };
+
+const PROJECTS_FALLBACK: Project[] = [
+  {
+    id: 'smart-cafe', title: 'Smart Cafe', role: 'Lead Project Developer',
+    desc: 'A Full-Fledged Cafe E-Commerce System and powered by a Messenger Chatbot for Blessings Cafe',
+    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
+    tags: ['React', 'Typescript', 'Supabase'], images: [], websiteUrl: '#', sourceUrl: '#'
+  },
+  {
+    id: 'fretmojo', title: 'FretMojo', role: 'Developed Capstone Project',
+    desc: 'A guitar-maintenance booking management system for Fret Mojo',
+    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
+    tags: ['React', 'Typescript', 'Node.js'], images: [], websiteUrl: '#',
+  },
+  {
+    id: 'hiwaga', title: 'Hiwaga Hackath0n', role: 'School Project',
+    desc: 'Reservation prototype form for Hackathon participants',
+    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
+    tags: ['Javascript', 'React'], images: [], sourceUrl: '#'
+  },
+  {
+    id: 'score', title: 'S-CORE', role: 'Co-Developed Capstone Project',
+    desc: 'Job Request Management System for the Strategic Communications Office of De La Salle University - Dasmarinas',
+    fullDesc: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip',
+    tags: ['React', 'Tailwind CSS', 'PostgresSQL'], images: [],
+  }
+];
 
 export default Home;

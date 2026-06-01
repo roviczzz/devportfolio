@@ -1,7 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import 'puppertino/dist/css/full.css';
 import './styles/index.css';
 import './styles/projects.css';
+import './styles/admin.css';
 import App from './App';
 
 // Theme-aware favicon logic
