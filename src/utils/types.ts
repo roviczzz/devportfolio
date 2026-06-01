@@ -6,6 +6,7 @@ export interface Experience {
   end_date: string | null;
   description: string | null;
   image_url: string | null;
+  sort_order: number;
   created_at: string;
 }
 
@@ -24,6 +25,7 @@ export interface Certificate {
   date_issued: string | null;
   url: string | null;
   image_url: string | null;
+  sort_order: number;
   created_at: string;
 }
 
@@ -53,5 +55,6 @@ export interface Project {
   images: string[];
   websiteUrl?: string;
   sourceUrl?: string;
+  sort_order: number;
   created_at: string;
 }

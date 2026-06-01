@@ -520,18 +520,16 @@ body {
   width: 140px;
 }
 
-.modal-img-main, .modal-img-placeholder.main {
+.modal-img-main {
   width: 100%;
   height: 340px;
-  background: #d9d9d9;
   object-fit: cover;
   border-radius: 8px;
 }
 
-.modal-img-sub, .modal-img-placeholder.sub {
+.modal-img-sub {
   width: 140px;
   height: 105px;
-  background: #d9d9d9;
   object-fit: cover;
   border-radius: 6px;
 }

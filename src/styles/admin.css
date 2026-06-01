@@ -59,6 +59,22 @@
   letter-spacing: -0.01em;
 }
 
+.admin-logo-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.admin-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .admin-sidebar-header .back-link {
   display: flex;
   align-items: center;
@@ -300,6 +316,31 @@
   margin-left: 1rem;
 }
 
+.admin-category-header {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--admin-text-secondary);
+  margin: 0 0 0.65rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+/* ─── ANALYTICS CARDS ─── */
+.admin-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .admin-analytics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* ─── OVERVIEW STATS ─── */
 .admin-stats-grid {
   display: grid;
@@ -343,9 +384,13 @@
   padding: 2rem;
 }
 
-.admin-login-card {
+.admin-login-wrapper > div {
   width: 100%;
   max-width: 380px;
+}
+
+.admin-login-card {
+  width: 100%;
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
   border-radius: 12px;

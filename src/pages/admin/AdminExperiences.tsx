@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../utils/supabase';
 import type { Experience } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSplotch } from '@fortawesome/free-solid-svg-icons';
+import { faSplotch, faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -20,15 +20,27 @@ export default function AdminExperiences() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
-      if (data) setItems(data as Experience[]);
-      setLoading(false);
+    supabase.from('experiences').select('*').order('sort_order').then(({ data, error }) => {
+      if (error || !data) {
+        supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
+          if (data) setItems(data as Experience[]);
+          setLoading(false);
+        });
+      } else {
+        if (data) setItems(data as Experience[]);
+        setLoading(false);
+      }
     });
   }, []);
 
   const reloadItems = async () => {
-    const { data } = await supabase.from('experiences').select('*').order('start_date', { ascending: false });
-    if (data) setItems(data as Experience[]);
+    const { data, error } = await supabase.from('experiences').select('*').order('sort_order');
+    if (error || !data) {
+      const { data } = await supabase.from('experiences').select('*').order('start_date', { ascending: false });
+      if (data) setItems(data as Experience[]);
+    } else {
+      if (data) setItems(data as Experience[]);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -36,7 +48,8 @@ export default function AdminExperiences() {
     if (editingId) {
       await supabase.from('experiences').update(form).eq('id', editingId);
     } else {
-      await supabase.from('experiences').insert(form);
+      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+      await supabase.from('experiences').insert({ ...form, sort_order: maxOrder + 1 });
     }
     setAdding(false);
     setEditingId(null);
@@ -78,12 +91,22 @@ export default function AdminExperiences() {
       </div>
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
         <div style={{ flex: 1 }}>
-          <label className="admin-label">Start Date</label>
-          <input className="admin-input" type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+          <label className="admin-label">Start Year</label>
+          <input className="admin-input" type="number" min="1900" max="2099" placeholder="e.g. 2024"
+            value={form.start_date ? form.start_date.slice(0, 4) : ''}
+            onChange={(e) => {
+              const year = e.target.value.slice(0, 4);
+              setForm({ ...form, start_date: year ? `${year}-01-01` : '' });
+            }} />
         </div>
         <div style={{ flex: 1 }}>
-          <label className="admin-label">End Date</label>
-          <input className="admin-input" type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+          <label className="admin-label">End Year</label>
+          <input className="admin-input" type="number" min="1900" max="2099" placeholder="e.g. 2026"
+            value={form.end_date ? form.end_date.slice(0, 4) : ''}
+            onChange={(e) => {
+              const year = e.target.value.slice(0, 4);
+              setForm({ ...form, end_date: year ? `${year}-01-01` : '' });
+            }} />
         </div>
       </div>
       <div style={{ marginBottom: '1rem' }}>
@@ -116,14 +139,44 @@ export default function AdminExperiences() {
 
       {loading ? <LoadingSpinner /> : items.map((item, i) => (
         <FadeInUp key={item.id} delay={i * 20}>
+          <div
+            draggable
+            onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={async (e) => {
+              e.preventDefault();
+              const fromIdxStr = e.dataTransfer.getData('text/plain');
+              if (!fromIdxStr && fromIdxStr !== '0') return;
+              const fromIdx = Number(fromIdxStr);
+              if (fromIdx === i) return;
+
+              const reordered = [...items];
+              const [moved] = reordered.splice(fromIdx, 1);
+              reordered.splice(i, 0, moved);
+
+              setItems(reordered);
+              
+              for (let idx = 0; idx < reordered.length; idx++) {
+                if (reordered[idx].sort_order !== idx) {
+                  reordered[idx].sort_order = idx;
+                  supabase.from('experiences').update({ sort_order: idx }).eq('id', reordered[idx].id);
+                }
+              }
+            }}
+          >
           <CollapsibleCard
             open={editingId === item.id ? true : undefined}
             info={
-              <div className="admin-item-info">
-                <div className="admin-item-title">{item.title}</div>
-                <div className="admin-item-subtitle">
-                  {item.company && <span>{item.company}</span>}
-                  {item.start_date && <span> &middot; {item.start_date?.slice(0, 4)}{item.end_date ? ` - ${item.end_date.slice(0, 4)}` : ''}</span>}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                  <FontAwesomeIcon icon={faGripVertical} />
+                </span>
+                <div className="admin-item-info">
+                  <div className="admin-item-title">{item.title}</div>
+                  <div className="admin-item-subtitle">
+                    {item.company && <span>{item.company}</span>}
+                    {item.start_date && <span> &middot; {item.start_date?.slice(0, 4)}{item.end_date ? ` - ${item.end_date.slice(0, 4)}` : ''}</span>}
+                  </div>
                 </div>
               </div>
             }
@@ -156,6 +209,7 @@ export default function AdminExperiences() {
               )
             }
           />
+          </div>
         </FadeInUp>
       ))}
 

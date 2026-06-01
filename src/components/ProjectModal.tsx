@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Globe, Github, ArrowLeft } from 'lucide-react';
 
 export interface Project {
@@ -19,30 +19,36 @@ interface ProjectModalProps {
 }
 
 const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
+  const [activeIdx, setActiveIdx] = useState(0);
   if (!project) return null;
+
+  const allImages = project.images.filter(Boolean);
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-body">
-          <div className="modal-images">
-            <div className="modal-images-left">
-              {project.images[0] ? (
-                <img src={project.images[0]} alt="Main" className="modal-img-main" />
-              ) : (
-                <div className="modal-img-placeholder main"></div>
+          {allImages.length > 0 && (
+            <div className="modal-images">
+              {allImages[activeIdx] && (
+                <div className="modal-images-left">
+                  <img src={allImages[activeIdx]} alt="Main" className="modal-img-main" />
+                </div>
+              )}
+              {allImages.length > 1 && (
+                <div className="modal-images-right">
+                  {allImages.map((img, idx) => (
+                    idx !== activeIdx && (
+                      <img key={idx} src={img} alt={`Sub ${idx + 1}`} className="modal-img-sub"
+                        onClick={() => setActiveIdx(idx)}
+                        style={{ cursor: 'pointer' }}
+                      />
+                    )
+                  ))}
+                </div>
               )}
             </div>
-            <div className="modal-images-right">
-              {[1, 2, 3].map((idx) => (
-                project.images[idx] ? (
-                  <img key={idx} src={project.images[idx]} alt={`Sub ${idx}`} className="modal-img-sub" />
-                ) : (
-                  <div key={idx} className="modal-img-placeholder sub"></div>
-                )
-              ))}
-            </div>
-          </div>
+          )}
           
           <div className="modal-info">
             <h2 className="modal-title">{project.title}</h2>

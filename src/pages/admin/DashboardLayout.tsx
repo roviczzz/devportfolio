@@ -24,7 +24,10 @@ export default function DashboardLayout() {
     <div className="admin-layout">
       <aside className="admin-sidebar">
         <div className="admin-sidebar-header">
-          <h2>Dashboard</h2>
+          <Link to="/admin" className="admin-logo-link">
+            <img src="/logo-800x800.png" alt="Logo" className="admin-logo" />
+            <h2>Dashboard</h2>
+          </Link>
           <Link to="/" className="back-link">&larr; Back to portfolio</Link>
         </div>
 

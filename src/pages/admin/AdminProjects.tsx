@@ -4,7 +4,7 @@ import TagInput from '../../components/admin/TagInput';
 import MultiImageUploader from '../../components/admin/MultiImageUploader';
 import type { Project } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFolderOpen } from '@fortawesome/free-solid-svg-icons';
+import { faFolderOpen, faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -29,15 +29,27 @@ export default function AdminProjects() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
-      if (data) setItems(data as Project[]);
-      setLoading(false);
+    supabase.from('projects').select('*').order('sort_order').then(({ data, error }) => {
+      if (error || !data) {
+        supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
+          if (data) setItems(data as Project[]);
+          setLoading(false);
+        });
+      } else {
+        if (data) setItems(data as Project[]);
+        setLoading(false);
+      }
     });
   }, []);
 
   const reloadItems = async () => {
-    const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
-    if (data) setItems(data as Project[]);
+    const { data, error } = await supabase.from('projects').select('*').order('sort_order');
+    if (error || !data) {
+      const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+      if (data) setItems(data as Project[]);
+    } else {
+      if (data) setItems(data as Project[]);
+    }
   };
 
   const resetForm = () => {
@@ -70,7 +82,8 @@ export default function AdminProjects() {
     if (editingId) {
       await supabase.from('projects').update(payload).eq('id', editingId);
     } else {
-      await supabase.from('projects').insert(payload);
+      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+      await supabase.from('projects').insert({ ...payload, sort_order: maxOrder + 1 });
     }
     resetForm();
     reloadItems();
@@ -178,12 +191,43 @@ export default function AdminProjects() {
         const isEditing = editingId === item.id;
         return (
           <FadeInUp key={item.id} delay={i * 20}>
+            <div
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={async (e) => {
+                e.preventDefault();
+                const fromIdxStr = e.dataTransfer.getData('text/plain');
+                if (!fromIdxStr && fromIdxStr !== '0') return;
+                const fromIdx = Number(fromIdxStr);
+                if (fromIdx === i) return;
+
+                const reordered = [...items];
+                const [moved] = reordered.splice(fromIdx, 1);
+                reordered.splice(i, 0, moved);
+
+                setItems(reordered);
+                
+                // Auto-heal duplicate sort_orders by updating everything to its new index
+                for (let idx = 0; idx < reordered.length; idx++) {
+                  if (reordered[idx].sort_order !== idx) {
+                    reordered[idx].sort_order = idx;
+                    supabase.from('projects').update({ sort_order: idx }).eq('id', reordered[idx].id);
+                  }
+                }
+              }}
+            >
             <CollapsibleCard
               open={isEditing ? true : undefined}
               info={
-                <div className="admin-item-info">
-                  <div className="admin-item-title">{item.title}</div>
-                  <div className="admin-item-subtitle">{item.role} &middot; {item.tags?.join(', ')}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                    <FontAwesomeIcon icon={faGripVertical} />
+                  </span>
+                  <div className="admin-item-info">
+                    <div className="admin-item-title">{item.title}</div>
+                    <div className="admin-item-subtitle">{item.role} &middot; {item.tags?.join(', ')}</div>
+                  </div>
                 </div>
               }
               actions={
@@ -223,6 +267,7 @@ export default function AdminProjects() {
                 )
               }
             />
+            </div>
           </FadeInUp>
         );
       })}

@@ -21,14 +21,14 @@ export default function AdminTechStack() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
+    supabase.from('tech_stack').select('*').order('category').order('name').then(({ data }) => {
       if (data) setItems(data as TechStackItem[]);
       setLoading(false);
     });
   }, []);
 
   const reloadItems = async () => {
-    const { data } = await supabase.from('tech_stack').select('*').order('name');
+    const { data } = await supabase.from('tech_stack').select('*').order('category').order('name');
     if (data) setItems(data as TechStackItem[]);
   };
 
@@ -61,6 +61,15 @@ export default function AdminTechStack() {
     setForm(emptyForm);
   };
 
+  const grouped = items.reduce<Record<string, TechStackItem[]>>((acc, item) => {
+    const cat = item.category || 'Uncategorized';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(item);
+    return acc;
+  }, {});
+
+  const categoryOrder = Object.keys(grouped).sort();
+
   const formFields = (
     <>
       <div style={{ marginBottom: '1rem' }}>
@@ -69,7 +78,12 @@ export default function AdminTechStack() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Category</label>
-        <input className="admin-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Frontend, Backend, DevOps" />
+        <input className="admin-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Frontend, Backend, DevOps" list="category-suggestions" />
+        <datalist id="category-suggestions">
+          {categoryOrder.map(cat => (
+            <option key={cat} value={cat} />
+          ))}
+        </datalist>
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Icon</label>
@@ -99,51 +113,56 @@ export default function AdminTechStack() {
         </div>
       </SlideDown>
 
-      {loading ? <LoadingSpinner /> : items.map((item, i) => (
-        <FadeInUp key={item.id} delay={i * 20}>
-          <CollapsibleCard
-            open={editingId === item.id ? true : undefined}
-            info={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                {item.icon_url && (
-                  <img src={item.icon_url} alt="" style={{ width: 24, height: 24, borderRadius: 4, flexShrink: 0 }} />
-                )}
-                <div className="admin-item-info">
-                  <div className="admin-item-title">{item.name}</div>
-                  <div className="admin-item-subtitle">{item.category}</div>
-                </div>
-              </div>
-            }
-            actions={
-              editingId === item.id ? (
-                <>
-                  <button className="admin-btn admin-btn-sm admin-btn-primary" onClick={(e) => { e.stopPropagation(); formRef.current?.requestSubmit(); }}>Update</button>
-                  <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); cancelEdit(); }}>Cancel</button>
-                </>
-              ) : (
-                <>
-                  <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); handleEdit(item); }}>Edit</button>
-                  <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); setDeleting(item); }}>Delete</button>
-                </>
-              )
-            }
-            details={
-              editingId === item.id ? (
-                <form ref={formRef} onSubmit={handleSave}>
-                  {formFields}
-                </form>
-              ) : (
-                <div style={{ fontSize: '0.85rem', color: '#555' }}>
-                  {item.icon_url && (
-                    <div style={{ marginTop: '0.25rem' }}>
-                      <img src={item.icon_url} alt="" style={{ maxWidth: 60, maxHeight: 60, borderRadius: 6 }} />
+      {loading ? <LoadingSpinner /> : categoryOrder.map(cat => (
+        <div key={cat} style={{ marginBottom: '1.5rem' }}>
+          <h3 className="admin-category-header">{cat}</h3>
+          {grouped[cat].map((item, i) => (
+            <FadeInUp key={item.id} delay={i * 20}>
+              <CollapsibleCard
+                open={editingId === item.id ? true : undefined}
+                info={
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    {item.icon_url && (
+                      <img src={item.icon_url} alt="" style={{ width: 24, height: 24, borderRadius: 4, flexShrink: 0 }} />
+                    )}
+                    <div className="admin-item-info">
+                      <div className="admin-item-title">{item.name}</div>
+                      <div className="admin-item-subtitle">{item.category}</div>
                     </div>
-                  )}
-                </div>
-              )
-            }
-          />
-        </FadeInUp>
+                  </div>
+                }
+                actions={
+                  editingId === item.id ? (
+                    <>
+                      <button className="admin-btn admin-btn-sm admin-btn-primary" onClick={(e) => { e.stopPropagation(); formRef.current?.requestSubmit(); }}>Update</button>
+                      <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); cancelEdit(); }}>Cancel</button>
+                    </>
+                  ) : (
+                    <>
+                      <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); handleEdit(item); }}>Edit</button>
+                      <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); setDeleting(item); }}>Delete</button>
+                    </>
+                  )
+                }
+                details={
+                  editingId === item.id ? (
+                    <form ref={formRef} onSubmit={handleSave}>
+                      {formFields}
+                    </form>
+                  ) : (
+                    <div style={{ fontSize: '0.85rem', color: '#555' }}>
+                      {item.icon_url && (
+                        <div style={{ marginTop: '0.25rem' }}>
+                          <img src={item.icon_url} alt="" style={{ maxWidth: 60, maxHeight: 60, borderRadius: 6 }} />
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+              />
+            </FadeInUp>
+          ))}
+        </div>
       ))}
 
       {deleting && (

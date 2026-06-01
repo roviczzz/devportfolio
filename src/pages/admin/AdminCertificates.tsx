@@ -3,7 +3,7 @@ import { supabase } from '../../utils/supabase';
 import ImageUploader from '../../components/admin/ImageUploader';
 import type { Certificate } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCertificate } from '@fortawesome/free-solid-svg-icons';
+import { faCertificate, faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -21,15 +21,27 @@ export default function AdminCertificates() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
-      if (data) setItems(data as Certificate[]);
-      setLoading(false);
+    supabase.from('certificates').select('*').order('sort_order').then(({ data, error }) => {
+      if (error || !data) {
+        supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
+          if (data) setItems(data as Certificate[]);
+          setLoading(false);
+        });
+      } else {
+        if (data) setItems(data as Certificate[]);
+        setLoading(false);
+      }
     });
   }, []);
 
   const reloadItems = async () => {
-    const { data } = await supabase.from('certificates').select('*').order('date_issued', { ascending: false });
-    if (data) setItems(data as Certificate[]);
+    const { data, error } = await supabase.from('certificates').select('*').order('sort_order');
+    if (error || !data) {
+      const { data } = await supabase.from('certificates').select('*').order('date_issued', { ascending: false });
+      if (data) setItems(data as Certificate[]);
+    } else {
+      if (data) setItems(data as Certificate[]);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -37,7 +49,8 @@ export default function AdminCertificates() {
     if (editingId) {
       await supabase.from('certificates').update(form).eq('id', editingId);
     } else {
-      await supabase.from('certificates').insert(form);
+      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+      await supabase.from('certificates').insert({ ...form, sort_order: maxOrder + 1 });
     }
     setAdding(false);
     setEditingId(null);
@@ -115,10 +128,38 @@ export default function AdminCertificates() {
 
       {loading ? <LoadingSpinner /> : items.map((item, i) => (
         <FadeInUp key={item.id} delay={i * 20}>
+          <div
+            draggable
+            onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={async (e) => {
+              e.preventDefault();
+              const fromIdxStr = e.dataTransfer.getData('text/plain');
+              if (!fromIdxStr && fromIdxStr !== '0') return;
+              const fromIdx = Number(fromIdxStr);
+              if (fromIdx === i) return;
+
+              const reordered = [...items];
+              const [moved] = reordered.splice(fromIdx, 1);
+              reordered.splice(i, 0, moved);
+
+              setItems(reordered);
+              
+              for (let idx = 0; idx < reordered.length; idx++) {
+                if (reordered[idx].sort_order !== idx) {
+                  reordered[idx].sort_order = idx;
+                  supabase.from('certificates').update({ sort_order: idx }).eq('id', reordered[idx].id);
+                }
+              }
+            }}
+          >
           <CollapsibleCard
             open={editingId === item.id ? true : undefined}
             info={
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                  <FontAwesomeIcon icon={faGripVertical} />
+                </span>
                 {item.image_url && (
                   <img src={item.image_url} alt="" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
                 )}
@@ -155,6 +196,7 @@ export default function AdminCertificates() {
               )
             }
           />
+          </div>
         </FadeInUp>
       ))}
 

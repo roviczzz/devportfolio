@@ -231,6 +231,9 @@ export default function AdminWidgets() {
                 if (fromIdx === i) return;
                 const a = items[fromIdx];
                 const b = items[i];
+                const reordered = [...items];
+                [reordered[fromIdx], reordered[i]] = [reordered[i], reordered[fromIdx]];
+                setItems(reordered);
                 await supabase.from('widgets').update({ sort_order: b.sort_order }).eq('id', a.id);
                 await supabase.from('widgets').update({ sort_order: a.sort_order }).eq('id', b.id);
                 reloadItems();
