@@ -5,9 +5,10 @@ import { ImagePreviewModal } from './ImagePreviewModal';
 interface ImageUploaderProps {
   onUpload: (url: string) => void;
   currentUrl?: string;
+  folder?: string;
 }
 
-export default function ImageUploader({ onUpload, currentUrl }: ImageUploaderProps) {
+export default function ImageUploader({ onUpload, currentUrl, folder = '' }: ImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState('');
 
@@ -17,7 +18,7 @@ export default function ImageUploader({ onUpload, currentUrl }: ImageUploaderPro
 
     setUploading(true);
     const ext = file.name.split('.').pop();
-    const filePath = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+    const filePath = folder ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}` : `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
 
     const { error } = await supabase.storage
       .from('portfolio-assets')

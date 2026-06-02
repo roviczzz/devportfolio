@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../utils/supabase';
+import ImageUploader from '../../components/admin/ImageUploader';
 import type { Experience } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faSplotch, faGripVertical } from '@fortawesome/free-solid-svg-icons';
@@ -8,7 +9,7 @@ import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 
-const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '' };
+const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '', image_url: '' };
 
 export default function AdminExperiences() {
   const [items, setItems] = useState<Experience[]>([]);
@@ -45,11 +46,18 @@ export default function AdminExperiences() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingId) {
-      await supabase.from('experiences').update(form).eq('id', editingId);
-    } else {
-      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
-      await supabase.from('experiences').insert({ ...form, sort_order: maxOrder + 1 });
+    const payload = {
+      ...form,
+      start_date: form.start_date || null,
+      end_date: form.end_date || null,
+      image_url: form.image_url || null,
+    };
+    const { error } = editingId
+      ? await supabase.from('experiences').update(payload).eq('id', editingId)
+      : await supabase.from('experiences').insert({ ...payload, sort_order: items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1) + 1 });
+    if (error) {
+      console.error('Save error:', error);
+      return;
     }
     setAdding(false);
     setEditingId(null);
@@ -64,6 +72,7 @@ export default function AdminExperiences() {
       start_date: item.start_date || '',
       end_date: item.end_date || '',
       description: item.description || '',
+      image_url: item.image_url || '',
     });
     setEditingId(item.id);
   };
@@ -112,6 +121,10 @@ export default function AdminExperiences() {
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Description</label>
         <textarea className="admin-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
+      </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <label className="admin-label">Image</label>
+        <ImageUploader onUpload={(url) => setForm({ ...form, image_url: url })} currentUrl={form.image_url} folder="experiences" />
       </div>
     </>
   );
@@ -171,6 +184,9 @@ export default function AdminExperiences() {
                 <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
                   <FontAwesomeIcon icon={faGripVertical} />
                 </span>
+                {item.image_url && (
+                  <img src={item.image_url} alt="" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+                )}
                 <div className="admin-item-info">
                   <div className="admin-item-title">{item.title}</div>
                   <div className="admin-item-subtitle">

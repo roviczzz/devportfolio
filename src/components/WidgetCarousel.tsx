@@ -24,13 +24,15 @@ const POOLS = {
 };
 
 // ─── GALLERY IMAGES ───
+const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/gallery/';
+
 const GALLERY_IMAGES = [
-  '/gallery/IMG_7462.JPG',
-  '/gallery/4383c48ac4464ac7dd230f60ed7031e2dbdc5885.jpg',
-  '/gallery/a_man_riding_a_horse.jpg',
-  '/gallery/f1102514704.png',
-  '/gallery/car.jpg',
-  '/gallery/vv005ypibiy61.png',
+  `${BASE}IMG_7462.JPG`,
+  `${BASE}4383c48ac4464ac7dd230f60ed7031e2dbdc5885.jpg`,
+  `${BASE}a_man_riding_a_horse.jpg`,
+  `${BASE}f1102514704.png`,
+  `${BASE}car.jpg`,
+  `${BASE}vv005ypibiy61.png`,
 ];
 
 interface WidgetCarouselProps {
@@ -373,6 +375,9 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
             }}
           />
         ))}
+      </div>
+      <div style={{ display: 'none' }} aria-hidden="true">
+        {images.map((url, i) => <img key={i} src={url} alt="" />)}
       </div>
     </div>
   );

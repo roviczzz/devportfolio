@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSpring, a } from 'react-spring';
 import { MapPin, ChevronRight } from 'lucide-react';
 import { getOptimizedUrl } from '../utils/images';
 import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
@@ -9,6 +10,8 @@ import DeskCarousel from '../components/DeskCarousel';
 import PhotoCarousel from '../components/PhotoCarousel';
 import { supabase } from '../utils/supabase';
 import type { Experience, TechStackItem, Certificate, Widget } from '../utils/types';
+
+const STORAGE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/';
 
 const Home = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -22,27 +25,60 @@ const Home = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [widgets, setWidgets] = useState<Widget[]>([]);
+  const [dataReady, setDataReady] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    supabase.from('about').select('content').limit(1).then(({ data }) => {
-      if (data && data.length > 0) setAboutText(data[0].content);
-    });
-    supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
-      if (data) setExperiences(data as Experience[]);
-    });
-    supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
-      if (data) setTechStack(data as TechStackItem[]);
-    });
-    supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
-      if (data) setCertificates(data as Certificate[]);
-    });
-    supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
-      if (data) setProjects(data as Project[]);
-    });
-    supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
-      if (data) setWidgets(data as Widget[]);
-    });
+    Promise.all([
+      supabase.from('about').select('content').limit(1).then(({ data }) => {
+        if (data && data.length > 0) setAboutText(data[0].content);
+      }),
+      supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
+        if (data) setExperiences(data as Experience[]);
+      }),
+      supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
+        if (data) setTechStack(data as TechStackItem[]);
+      }),
+      supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
+        if (data) setCertificates(data as Certificate[]);
+      }),
+      supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
+        if (data) setProjects(data as Project[]);
+      }),
+      supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
+        if (data) setWidgets(data as Widget[]);
+      }),
+    ]).then(() => setDataReady(true)).catch(() => setDataReady(true));
   }, []);
+
+  useEffect(() => {
+    if (!dataReady) return;
+    const fallback = setTimeout(() => setReady(true), 3000);
+
+    requestAnimationFrame(() => {
+      const imgs = document.querySelectorAll<HTMLImageElement>('.landing-page img');
+      if (imgs.length === 0) { setReady(true); clearTimeout(fallback); return; }
+
+      let loaded = 0;
+      const onLoad = () => {
+        loaded++;
+        if (loaded >= imgs.length) { setReady(true); clearTimeout(fallback); }
+      };
+
+      imgs.forEach(img => {
+        if (img.complete) onLoad();
+        else { img.addEventListener('load', onLoad, { once: true }); img.addEventListener('error', onLoad, { once: true }); }
+      });
+    });
+
+    return () => clearTimeout(fallback);
+  }, [dataReady]);
+
+  const spring = useSpring({
+    opacity: ready ? 1 : 0,
+    transform: ready ? 'translateY(0)' : 'translateY(20px)',
+    config: { mass: 1, tension: 280, friction: 30 },
+  });
 
   const groupedTech = techStack.reduce<Record<string, TechStackItem[]>>((acc, item) => {
     const cat = item.category || 'Other';
@@ -127,28 +163,28 @@ const Home = () => {
   )) : (
     <>
       <div className="list-item-row">
-        <img src="/experiences/matchme.png" alt="Match Me Auto Group" className="item-image" />
+        <img src={`${STORAGE}experiences/matchme.webp`} alt="Match Me Auto Group" className="item-image" />
         <div className="item-text-group">
           <h3 className="item-title">Full Stack Web Developer & Project Lead</h3>
           <p className="item-subtitle">Match Me Auto Group • Internship • 2026</p>
         </div>
       </div>
       <div className="list-item-row">
-        <img src="/experiences/cicssg.png" alt="DLSU-D CICSSG" className="item-image" />
+        <img src={`${STORAGE}experiences/cicssg.webp`} alt="DLSU-D CICSSG" className="item-image" />
         <div className="item-text-group">
           <h3 className="item-title">Media & Technicals, Logistics Committee</h3>
           <p className="item-subtitle">DLSU-D CICSSG • 2024-2026</p>
         </div>
       </div>
       <div className="list-item-row">
-        <img src="/experiences/sot.png" alt="Saints of Today" className="item-image" />
+        <img src={`${STORAGE}experiences/sot.webp`} alt="Saints of Today" className="item-image" />
         <div className="item-text-group">
           <h3 className="item-title">Media Member</h3>
           <p className="item-subtitle">Saints of Today • 2025</p>
         </div>
       </div>
       <div className="list-item-row">
-        <img src="/experiences/dlsud.png" alt="De La Salle University - Dasmarinas" className="item-image" />
+        <img src={`${STORAGE}experiences/dlsud.webp`} alt="De La Salle University - Dasmarinas" className="item-image" />
         <div className="item-text-group">
           <h3 className="item-title">BS Information Technology</h3>
           <p className="item-subtitle">De La Salle University - Dasmarinas • 2026</p>
@@ -215,12 +251,12 @@ const Home = () => {
   );
 
   return (
-    <div className="landing-page">
+    <a.div className="landing-page" style={spring}>
       <div className="top-layout">
         <div className="top-left">
           <section className="hero-section">
             <div className="hero-profile-container">
-              <img src="/photo-1.webp" alt="Rovic Rodriguez" className="hero-profile-pic" loading="lazy" decoding="async" />
+              <img src={`${STORAGE}profile/photo-1.webp`} alt="Rovic Rodriguez" className="hero-profile-pic" loading="eager" decoding="async" />
             </div>
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
@@ -331,7 +367,7 @@ const Home = () => {
           <div className="list-group">
             <a href="mailto:rovic.rodriguez@proton.me" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src="/socials/email.png" alt="Email" className="item-image" />
+                <img src={`${STORAGE}socials/email.png`} alt="Email" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Email</h3>
                   <p className="item-subtitle"></p>
@@ -340,7 +376,7 @@ const Home = () => {
             </a>
             <a href="https://github.com/roviczzz" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src="/socials/github.png" alt="Github" className="item-image" />
+                <img src={`${STORAGE}socials/github.png`} alt="Github" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Github</h3>
                   <p className="item-subtitle">@roviczzz</p>
@@ -349,7 +385,7 @@ const Home = () => {
             </a>
             <a href="https://www.linkedin.com/in/rovicrodriguez/" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src="/socials/linkedin.png" alt="LinkedIn" className="item-image" />
+                <img src={`${STORAGE}socials/linkedin.png`} alt="LinkedIn" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Linkedin</h3>
                   <p className="item-subtitle">https://www.linkedin.com/in/rovicrodriguez/</p>
@@ -434,7 +470,7 @@ const Home = () => {
           )}
         </CommandPalette.Page>
       </CommandPalette>
-    </div>
+    </a.div>
   );
 };
 

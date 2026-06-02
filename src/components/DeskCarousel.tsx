@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { getOptimizedUrl } from '../utils/images';
 
+const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/desk/';
+
 const DESK_ITEMS = [
-  { src: '/desk/cat-box.png', alt: 'cat box' },
-  { src: '/desk/cat-fish.png', alt: 'cat fish' },
-  { src: '/desk/deer.png', alt: 'deer' },
-  { src: '/desk/mc-skeleton.png', alt: 'mc skeleton' },
-  { src: '/desk/tom.png', alt: 'tom' },
+  { src: `${BASE}cat-box.webp`, alt: 'cat box' },
+  { src: `${BASE}cat-fish.webp`, alt: 'cat fish' },
+  { src: `${BASE}deer.webp`, alt: 'deer' },
+  { src: `${BASE}mc-skeleton.webp`, alt: 'mc skeleton' },
+  { src: `${BASE}tom.webp`, alt: 'tom' },
 ];
 
 interface DeskCarouselProps {

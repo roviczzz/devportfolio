@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 
+const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/photo-self/';
+
 const PHOTOS = [
-  '/photo-self/photo-2.webp',
-  '/photo-self/photo-3.webp',
-  '/photo-self/photo-4.webp',
-  '/photo-self/photo-5.webp',
-  '/photo-self/photo-6.webp',
+  `${BASE}photo-2.webp`,
+  `${BASE}photo-3.webp`,
+  `${BASE}photo-4.webp`,
+  `${BASE}photo-5.webp`,
+  `${BASE}photo-6.webp`,
 ];
 
 interface PhotoCarouselProps {
