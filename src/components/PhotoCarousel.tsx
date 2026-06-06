@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTransition, animated } from '@react-spring/web';
 
 const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/photo-self/';
 
@@ -39,16 +40,38 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
     return () => { link.remove(); if (preloadRef.current === link) preloadRef.current = null; };
   }, [idx, images]);
 
-  const url = images[idx];
-  const pos = photoPositions?.[url] || { x: 50, y: 50 };
+  const transitions = useTransition(idx, {
+    keys: idx,
+    from: { opacity: 0 },
+    enter: { opacity: 1 },
+    leave: { opacity: 0 },
+    config: { duration: 800 },
+  });
 
   return (
-    <img
-      src={url}
-      alt="Self photo"
-      loading="lazy"
-      decoding="async"
-      style={{ objectFit: 'cover', objectPosition: `${pos.x}% ${pos.y}%` }}
-    />
+    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+      {transitions((style, i) => {
+        const url = images[i];
+        const pos = photoPositions?.[url] || { x: 50, y: 50 };
+        return (
+          <animated.img
+            src={url}
+            alt="Self photo"
+            loading="lazy"
+            decoding="async"
+            style={{ 
+              ...style,
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover', 
+              objectPosition: `${pos.x}% ${pos.y}%` 
+            }}
+          />
+        );
+      })}
+    </div>
   );
 }

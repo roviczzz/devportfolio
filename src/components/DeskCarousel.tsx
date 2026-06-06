@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { getOptimizedUrl } from '../utils/images';
+import { useSpring, animated } from '@react-spring/web';
 
 const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/desk/';
 
@@ -19,68 +20,83 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
   const items = images?.length
     ? images.map(src => ({ src: getOptimizedUrl(src, 180, 170), alt: src.split('/').pop()?.split('.')[0] || 'item' }))
     : DESK_ITEMS;
+  
   const [slide, setSlide] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  const [{ x }, api] = useSpring(() => ({ 
+    x: 0,
+    config: { tension: 280, friction: 30 }
+  }));
+
   useEffect(() => {
     const timer = setInterval(() => {
-      setSlide(s => (s === 0 ? 1 : 0));
+      setSlide(s => {
+        const next = s === 0 ? 1 : 0;
+        api.start({ x: next === 0 ? 0 : -100, immediate: false });
+        return next;
+      });
     }, 15000);
     return () => clearInterval(timer);
-  }, []);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current) return;
-    const dx = e.changedTouches[0].clientX - touchStart.current.x;
-    const dy = e.changedTouches[0].clientY - touchStart.current.y;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-      if (dx < 0) setSlide(1);
-      if (dx > 0) setSlide(0);
-    }
-    touchStart.current = null;
-  };
+  }, [api]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') {
-      touchStart.current = { x: e.clientX, y: e.clientY };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    touchStart.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!touchStart.current) return;
+    const dx = e.clientX - touchStart.current.x;
+    const width = e.currentTarget.clientWidth || 1;
+    const offset = (dx / width) * 100;
+    const base = slide === 0 ? 0 : -100;
+    
+    api.start({ x: base + offset, immediate: true });
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && touchStart.current) {
+    if (touchStart.current) {
       const dx = e.clientX - touchStart.current.x;
+      let nextSlide = slide;
+      
       if (Math.abs(dx) > 40) {
-        if (dx < 0) setSlide(1);
-        if (dx > 0) setSlide(0);
+        if (dx < 0) nextSlide = 1;
+        if (dx > 0) nextSlide = 0;
       }
-      touchStart.current = null;
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      
+      setSlide(nextSlide);
+      api.start({ x: nextSlide === 0 ? 0 : -100, immediate: false });
     }
+    touchStart.current = null;
+    e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
   const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    touchStart.current = null;
-    if (e.pointerType === 'mouse') {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    if (touchStart.current) {
+      api.start({ x: slide === 0 ? 0 : -100, immediate: false });
     }
+    touchStart.current = null;
+    e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
   return (
     <div 
       className="desk-carousel"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
       onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      style={{ touchAction: 'pan-y' }}
+      style={{ touchAction: 'pan-y', userSelect: 'none' }}
     >
-      <div className="desk-track" style={{ transform: `translateX(-${slide * 100}%)` }}>
+      <animated.div 
+        className="desk-track" 
+        style={{ 
+          transform: x.to(val => `translateX(${val}%)`),
+          transition: 'none'
+        }}
+      >
         <div className="desk-slide">
           {items.slice(0, 3).map((item, i) => (
             <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
@@ -91,7 +107,7 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
             <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
           ))}
         </div>
-      </div>
+      </animated.div>
     </div>
   );
 }

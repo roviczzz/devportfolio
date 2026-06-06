@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSpring, a } from 'react-spring';
+import { useTransition, useSpring, a } from '@react-spring/web';
 import { MapPin, ChevronRight } from 'lucide-react';
 import { getOptimizedUrl } from '../utils/images';
 import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
@@ -78,6 +78,13 @@ const Home = () => {
     opacity: ready ? 1 : 0,
     transform: ready ? 'translateY(0)' : 'translateY(20px)',
     config: { mass: 1, tension: 280, friction: 30 },
+  });
+
+  const modalTransition = useTransition(selectedProject, {
+    from: { opacity: 0, transform: 'translateY(20px) scale(0.98)' },
+    enter: { opacity: 1, transform: 'translateY(0px) scale(1)' },
+    leave: { opacity: 0, transform: 'translateY(20px) scale(0.98)' },
+    config: { tension: 300, friction: 25 },
   });
 
   const groupedTech = techStack.reduce<Record<string, TechStackItem[]>>((acc, item) => {
@@ -400,18 +407,24 @@ const Home = () => {
         © 2026 Rovic Rodriguez. All rights reserved.
       </footer>
 
-      {selectedProject && (
-        <ProjectModal
-          project={selectedProject}
-          onClose={() => setSelectedProject(null)}
-        />
+      {modalTransition((style, item) => 
+        item && (
+          <ProjectModal
+            project={item}
+            onClose={() => setSelectedProject(null)}
+            style={{ ...style, pointerEvents: selectedProject === item ? 'auto' : 'none' }}
+          />
+        )
       )}
 
       <CommandPalette
         onChangeSearch={setCmdkSearch}
         onChangeOpen={(open) => {
           setCmdkOpen(open);
-          if (!open) setCmdkPage('root');
+          if (!open) {
+            setTimeout(() => setCmdkPage('root'), 300);
+            setCmdkSearch('');
+          }
         }}
         search={cmdkSearch}
         isOpen={cmdkOpen}
