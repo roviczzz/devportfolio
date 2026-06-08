@@ -9,6 +9,7 @@ import AdminCertificates from './pages/admin/AdminCertificates';
 import AdminAbout from './pages/admin/AdminAbout';
 import AdminWidgets from './pages/admin/AdminWidgets';
 import AdminProjects from './pages/admin/AdminProjects';
+import AdminResume from './pages/admin/AdminResume';
 import ProtectedRoute from './components/admin/ProtectedRoute';
 
 const routes: RouteObject[] = [
@@ -35,6 +36,7 @@ const routes: RouteObject[] = [
       { path: 'about', element: <AdminAbout /> },
       { path: 'widgets', element: <AdminWidgets /> },
       { path: 'projects', element: <AdminProjects /> },
+      { path: 'resume', element: <AdminResume /> },
     ],
   },
 ];

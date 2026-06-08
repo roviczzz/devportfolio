@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine, faCube, faImage, faClock, faCircleCheck } from '@fortawesome/free-solid-svg-icons';
+import { faChartLine, faCube, faImage, faClock, faCircleCheck, faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import { StatCard } from '../../components/admin/Animations';
 import type { Widget } from '../../utils/types';
 
@@ -10,6 +10,7 @@ export default function AdminOverview() {
   const [enabledWidgets, setEnabledWidgets] = useState(0);
   const [totalImages, setTotalImages] = useState(0);
   const [lastUpdated, setLastUpdated] = useState('-');
+  const [hasResume, setHasResume] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -21,7 +22,8 @@ export default function AdminOverview() {
       supabase.from('projects').select('*', { count: 'exact', head: true }),
       supabase.from('widgets').select('*').eq('is_enabled', true),
       supabase.from('widgets').select('*'),
-    ]).then(([exp, tech, cert, about, wid, proj, enabledRes, allWidgets]) => {
+      supabase.from('resume').select('*', { count: 'exact', head: true }),
+    ]).then(([exp, tech, cert, about, wid, proj, enabledRes, allWidgets, resumeRes]) => {
       setCounts({
         Experiences: exp.count ?? 0,
         'Tech Stack': tech.count ?? 0,
@@ -48,6 +50,7 @@ export default function AdminOverview() {
         if (w.created_at && w.created_at > latest) latest = w.created_at;
       }
       setTotalImages(imgCount);
+      setHasResume((resumeRes.count ?? 0) > 0);
       if (latest) {
         const d = new Date(latest);
         setLastUpdated(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
@@ -58,6 +61,7 @@ export default function AdminOverview() {
   const analytics = [
     { label: 'Active Widgets', value: enabledWidgets, icon: faCube, color: '#30d158', bg: 'rgba(48,209,88,0.1)' },
     { label: 'Media Assets', value: totalImages, icon: faImage, color: '#007aff', bg: 'rgba(0,122,255,0.1)' },
+    { label: 'Resume', value: hasResume ? 'Uploaded' : 'Missing', icon: faFilePdf, color: hasResume ? '#30d158' : '#ff2d55', bg: hasResume ? 'rgba(48,209,88,0.1)' : 'rgba(255,45,85,0.1)' },
     { label: 'Last Updated', value: lastUpdated, icon: faClock, color: '#ff9f0a', bg: 'rgba(255,159,10,0.1)' },
     { label: 'System Status', value: 'Operational', icon: faCircleCheck, color: '#30d158', bg: 'rgba(48,209,88,0.1)' },
   ];

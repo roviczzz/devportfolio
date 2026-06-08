@@ -29,6 +29,12 @@ export interface Certificate {
   created_at: string;
 }
 
+export interface Resume {
+  id: string;
+  url: string;
+  updated_at: string;
+}
+
 export interface About {
   id: string;
   content: string;

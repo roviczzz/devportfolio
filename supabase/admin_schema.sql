@@ -62,6 +62,17 @@ CREATE POLICY "Admin write certificates" ON public.certificates FOR ALL USING (a
 CREATE POLICY "Admin write about" ON public.about FOR ALL USING (auth.role() = 'authenticated');
 CREATE POLICY "Admin write widgets" ON public.widgets FOR ALL USING (auth.role() = 'authenticated');
 
+-- Resume table (single row)
+CREATE TABLE IF NOT EXISTS public.resume (
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+  url text NOT NULL,
+  updated_at timestamp with time zone DEFAULT now()
+);
+
+ALTER TABLE public.resume ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public read resume" ON public.resume FOR SELECT USING (true);
+CREATE POLICY "Admin write resume" ON public.resume FOR ALL USING (auth.role() = 'authenticated');
+
 -- Storage Bucket Setup
 INSERT INTO storage.buckets (id, name, public) VALUES ('portfolio-assets', 'portfolio-assets', true) ON CONFLICT DO NOTHING;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTransition, useSpring, a } from '@react-spring/web';
-import { MapPin, ChevronRight } from 'lucide-react';
+import { MapPin, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
 import { getOptimizedUrl } from '../utils/images';
 import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
 import 'react-cmdk/dist/cmdk.css';
@@ -8,6 +8,8 @@ import ProjectModal, { type Project } from '../components/ProjectModal';
 import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
 import PhotoCarousel from '../components/PhotoCarousel';
+import SpringButton from '../components/SpringButton';
+import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
 import type { Experience, TechStackItem, Certificate, Widget } from '../utils/types';
 
@@ -25,6 +27,8 @@ const Home = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [widgets, setWidgets] = useState<Widget[]>([]);
+  const [resumeUrl, setResumeUrl] = useState('');
+  const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
   const [dataReady, setDataReady] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -48,6 +52,9 @@ const Home = () => {
       supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
         if (data) setWidgets(data as Widget[]);
       }),
+      supabase.from('resume').select('url').limit(1).maybeSingle().then(({ data }) => {
+        if (data?.url) setResumeUrl(data.url);
+      }).catch(() => {}),
     ]).then(() => setDataReady(true)).catch(() => setDataReady(true));
   }, []);
 
@@ -201,10 +208,29 @@ const Home = () => {
   );
 
   const certificatesContent = certificates.length > 0 ? certificates.map((cert) => (
-    <div className="list-item" key={cert.id}>
-      <h3 className="item-title">{cert.name}</h3>
-      <p className="item-subtitle">{cert.issuer}</p>
-    </div>
+    <SpringButton
+      key={cert.id}
+      href={cert.url || undefined}
+      target={cert.url ? '_blank' : undefined}
+      rel={cert.url ? 'noreferrer' : undefined}
+      onClick={!cert.url && cert.image_url ? () => setPreviewCert(cert) : undefined}
+      className="cert-btn"
+    >
+      <div className="cert-btn-content">
+        <h3 className="cert-btn-title">{cert.name}</h3>
+        <p className="cert-btn-subtitle">{cert.issuer}</p>
+      </div>
+      {cert.image_url && (
+        <span
+          className="cert-preview-icon"
+          onClick={(e) => { e.stopPropagation(); e.preventDefault(); setPreviewCert(cert); }}
+          title="Preview Certificate"
+        >
+          <ImageIcon size={14} />
+        </span>
+      )}
+      {cert.url && <ExternalLink size={12} className="cert-external-icon" />}
+    </SpringButton>
   )) : (
     <>
       <div className="list-item">
@@ -270,12 +296,12 @@ const Home = () => {
               <p className="hero-location"><MapPin size={14} /> Cavite, Philippines</p>
               <h2 className="hero-subtitle">Full Stack Web Developer \ IT Specialist \ Exploring DevOps & AI </h2>
               <div className="hero-btn-group">
-                <a href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
+                <SpringButton href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
                   Contact Me
-                </a>
-                <a href="#" className="hero-btn btn-ghost">
+                </SpringButton>
+                <SpringButton href={resumeUrl || undefined} target="_blank" rel="noreferrer" className="hero-btn btn-ghost">
                   Resume
-                </a>
+                </SpringButton>
               </div>
             </div>
           </section>
@@ -347,9 +373,9 @@ const Home = () => {
       <section className="projects-section">
         <div className="section-header-row">
           <h2 className="section-title">Projects</h2>
-          <button className="view-all-btn" onClick={() => { setCmdkPage('projects'); setCmdkOpen(true); }}>
+          <SpringButton onClick={() => { setCmdkPage('projects'); setCmdkOpen(true); }} className="view-all-btn">
             View All <ChevronRight className="view-all-icon" size={14} />
-          </button>
+          </SpringButton>
         </div>
         <div className="two-col">
           {projectsContent}
@@ -360,9 +386,9 @@ const Home = () => {
         <section className="certifications-section">
           <div className="section-header-row">
             <h2 className="section-title">Certifications</h2>
-            <button className="view-all-btn" onClick={() => { setCmdkPage('certs'); setCmdkOpen(true); }}>
+            <SpringButton onClick={() => { setCmdkPage('certs'); setCmdkOpen(true); }} className="view-all-btn">
               View All <ChevronRight className="view-all-icon" size={14} />
-            </button>
+            </SpringButton>
           </div>
           <div className="list-group">
             {certificatesContent}
@@ -415,6 +441,15 @@ const Home = () => {
             style={{ ...style, pointerEvents: selectedProject === item ? 'auto' : 'none' }}
           />
         )
+      )}
+
+      {previewCert && previewCert.image_url && (
+        <CertPreviewModal
+          imageUrl={previewCert.image_url}
+          credentialUrl={previewCert.url}
+          name={previewCert.name}
+          onClose={() => setPreviewCert(null)}
+        />
       )}
 
       <CommandPalette
