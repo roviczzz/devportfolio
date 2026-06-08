@@ -54,7 +54,7 @@ const Home = () => {
       }),
       supabase.from('resume').select('url').limit(1).maybeSingle().then(({ data }) => {
         if (data?.url) setResumeUrl(data.url);
-      }).catch(() => {}),
+      }),
     ]).then(() => setDataReady(true)).catch(() => setDataReady(true));
   }, []);
 
