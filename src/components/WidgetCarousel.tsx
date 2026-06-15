@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useSpring, useSprings, animated } from '@react-spring/web';
+import { useDrag } from '@use-gesture/react';
 import { getOptimizedUrl } from '../utils/images';
 
 // ─── WORD POOLS ───
@@ -340,12 +342,19 @@ function SlidingPuzzle({ images }: { images: string[] }) {
 
 // ─── SHUFFLE GALLERY ───
 function ShuffleGallery({ images: rawImages }: { images: string[] }) {
-  const images = rawImages.map(u => getOptimizedUrl(u, 200, 200));
-  const [order, setOrder] = useState<number[]>(images.map((_, i) => i));
+  const images = rawImages.slice(0, 6).map(u => getOptimizedUrl(u, 200, 200));
+  const [positions, setPositions] = useState<number[]>(images.map((_, i) => i));
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const shuffleOrder = useCallback(() => {
-    setOrder(prev => [...prev].sort(() => Math.random() - 0.5));
+    setPositions(prev => {
+      const next = [...prev];
+      for (let i = next.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -362,16 +371,37 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
     }
   }, [shuffleOrder]);
 
+  // Map each grid index (0-5) to its animated physical position in a 3x2 grid
+  const [springs] = useSprings(
+    images.length,
+    (i) => {
+      // Find where image 'i' currently sits in the randomized positions array
+      const pos = positions.indexOf(i);
+      const col = pos % 3;
+      const row = Math.floor(pos / 3);
+      return {
+        x: col * (100 / 3), // Percentage base
+        y: row * 50, // Percentage base
+        config: { tension: 220, friction: 24 }
+      };
+    },
+    [positions]
+  );
+
   return (
     <div className="wc-gallery" onClick={handleManualShuffle}>
-      <div className="wc-gallery-grid">
-        {order.map((imgIdx, pos) => (
-          <div
-            key={imgIdx}
+      <div className="wc-gallery-grid" style={{ display: 'block', position: 'relative' }}>
+        {springs.map(({ x, y }, i) => (
+          <animated.div
+            key={i}
             className="wc-gallery-item"
             style={{
-              backgroundImage: `url(${images[imgIdx]})`,
-              order: pos,
+              position: 'absolute',
+              width: 'calc(33.333% - 2.66px)', // Accounts for 2 gaps of 4px across 3 items
+              height: 'calc(50% - 2px)', // Accounts for 1 gap of 4px across 2 items
+              left: x.to(val => `calc(${val}% + ${(val / (100 / 3)) * 1.33}px)`), 
+              top: y.to(val => `calc(${val}% + ${(val / 50) * 2}px)`),
+              backgroundImage: `url(${images[i]})`,
             }}
           />
         ))}
@@ -387,59 +417,53 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
 export default function WidgetCarousel({ galleryImages }: WidgetCarouselProps) {
   const images = galleryImages?.length ? galleryImages : GALLERY_IMAGES;
   const [active, setActive] = useState(0);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
+  const [{ x }, api] = useSpring(() => ({ x: 0 }));
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current) return;
-    const dx = e.changedTouches[0].clientX - touchStart.current.x;
-    const dy = e.changedTouches[0].clientY - touchStart.current.y;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-      if (dx < 0 && active < 2) setActive(a => a + 1);
-      if (dx > 0 && active > 0) setActive(a => a - 1);
-    }
-    touchStart.current = null;
-  };
+  useEffect(() => {
+    api.start({ x: -active * 100 });
+  }, [active, api]);
 
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') {
-      touchStart.current = { x: e.clientX, y: e.clientY };
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' && touchStart.current) {
-      const dx = e.clientX - touchStart.current.x;
-      if (Math.abs(dx) > 40) {
-        if (dx < 0 && active < 2) setActive(a => a + 1);
-        if (dx > 0 && active > 0) setActive(a => a - 1);
+  const bind = useDrag(({ active: isDragging, movement: [mx], velocity: [vx], distance: [distX] }) => {
+    const width = containerRef.current?.offsetWidth || 280;
+    
+    if (!isDragging) {
+      let pages = Math.round(-mx / width);
+      if (pages === 0 && vx > 0.5 && distX > 20) {
+        pages = mx < 0 ? 1 : -1;
       }
-      touchStart.current = null;
+      
+      let nextActive = active + pages;
+      if (nextActive < 0) nextActive = 0;
+      if (nextActive > 2) nextActive = 2;
+      
+      setActive(nextActive);
+      api.start({ x: -nextActive * 100, immediate: false });
+    } else {
+      api.start({
+        x: -active * 100 + (mx / width) * 100,
+        immediate: true,
+      });
     }
-  };
+  }, { axis: 'x', filterTaps: true, preventScroll: true });
 
   return (
     <div
       className="wc-container"
       ref={containerRef}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
+      {...bind()}
+      style={{ touchAction: 'pan-y' }}
       onScroll={(e) => {
         e.currentTarget.scrollLeft = 0;
         e.currentTarget.scrollTop = 0;
       }}
     >
-      <div className="wc-track" style={{ transform: `translateX(-${active * 100}%)` }}>
+      <animated.div className="wc-track" style={{ transform: x.to(val => `translateX(${val}%)`) }}>
         <div className="wc-slide"><TypingTest /></div>
         <div className="wc-slide"><SlidingPuzzle images={images} /></div>
         <div className="wc-slide"><ShuffleGallery images={images} /></div>
-      </div>
+      </animated.div>
       <div className="page-control wc-dots">
         {[0, 1, 2].map(i => (
           <div

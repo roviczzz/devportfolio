@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { useTransition, animated } from '@react-spring/web';
+import { useEffect, useRef, useCallback } from 'react';
+import { useSprings, animated } from '@react-spring/web';
+import { useDrag } from '@use-gesture/react';
 
 const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/photo-self/';
 
@@ -18,56 +19,93 @@ interface PhotoCarouselProps {
 }
 
 export default function PhotoCarousel({ photos, interval, photoPositions }: PhotoCarouselProps) {
-  const images = photos?.length ? photos : PHOTOS;
+  let renderedImages = photos?.length ? photos : PHOTOS;
+  // Ensure we have at least 3 images for the circular math to work cleanly
+  if (renderedImages.length === 2) {
+    renderedImages = [...renderedImages, ...renderedImages];
+  } else if (renderedImages.length === 1) {
+    renderedImages = [...renderedImages, ...renderedImages, ...renderedImages];
+  }
+
   const timerInterval = interval ?? 300000;
-  const [idx, setIdx] = useState(0);
-  const preloadRef = useRef<HTMLLinkElement | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const index = useRef(0);
+
+  const [springs, api] = useSprings(renderedImages.length, (i) => {
+    let dist = (i - index.current) % renderedImages.length;
+    if (dist < 0) dist += renderedImages.length;
+    if (dist > renderedImages.length / 2) dist -= renderedImages.length;
+    return {
+      x: dist * 100,
+      display: Math.abs(dist) <= 1 ? 'block' : 'none',
+    };
+  });
+
+  const updateSprings = useCallback((down: boolean, mx: number) => {
+    const width = containerRef.current?.offsetWidth || 280;
+    api.start((i) => {
+      let dist = (i - index.current) % renderedImages.length;
+      if (dist < 0) dist += renderedImages.length;
+      if (dist > renderedImages.length / 2) dist -= renderedImages.length;
+      
+      const xOff = (dist * width + (down ? mx : 0)) / width * 100;
+      
+      return {
+        x: xOff,
+        display: Math.abs(dist) <= 1 || (down && Math.abs(dist) <= 2) ? 'block' : 'none',
+        immediate: down,
+        config: { tension: 280, friction: 30 }
+      };
+    });
+  }, [api, renderedImages.length]);
+
+  const bind = useDrag(({ down, movement: [mx], distance: [distX], velocity: [vx] }) => {
+    const width = containerRef.current?.offsetWidth || 280;
+    
+    if (!down) {
+      let pages = Math.round(-mx / width);
+      // If they flicked fast but didn't drag far enough to pass the halfway threshold
+      if (pages === 0 && vx > 0.5 && distX > 20) {
+        pages = mx < 0 ? 1 : -1;
+      }
+      index.current += pages;
+      updateSprings(false, 0);
+    } else {
+      updateSprings(true, mx);
+    }
+  }, { axis: 'x', filterTaps: true, preventScroll: true });
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setIdx((i) => (i + 1) % images.length);
+      index.current += 1;
+      updateSprings(false, 0);
     }, timerInterval);
     return () => clearInterval(timer);
-  }, [images.length, timerInterval]);
-
-  useEffect(() => {
-    const nextUrl = images[(idx + 1) % images.length];
-    if (preloadRef.current) preloadRef.current.remove();
-    const link = document.createElement('link');
-    link.rel = 'preload'; link.as = 'image'; link.href = nextUrl;
-    document.head.appendChild(link);
-    preloadRef.current = link;
-    return () => { link.remove(); if (preloadRef.current === link) preloadRef.current = null; };
-  }, [idx, images]);
-
-  const transitions = useTransition(idx, {
-    keys: idx,
-    from: { opacity: 0 },
-    enter: { opacity: 1 },
-    leave: { opacity: 0 },
-    config: { duration: 800 },
-  });
+  }, [updateSprings, timerInterval]);
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
-      {transitions((style, i) => {
-        const url = images[i];
+    <div {...bind()} ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', touchAction: 'pan-y', cursor: 'grab' }}>
+      {springs.map(({ x, display }, i) => {
+        const url = renderedImages[i];
         const pos = photoPositions?.[url] || { x: 50, y: 50 };
         return (
           <animated.img
+            key={i}
+            draggable={false}
             src={url}
             alt="Self photo"
             loading="lazy"
             decoding="async"
-            style={{ 
-              ...style,
+            style={{
+              x: x.to(val => `${val}%`),
+              display,
               position: 'absolute',
               top: 0,
               left: 0,
               width: '100%',
               height: '100%',
-              objectFit: 'cover', 
-              objectPosition: `${pos.x}% ${pos.y}%` 
+              objectFit: 'cover',
+              objectPosition: `${pos.x}% ${pos.y}%`,
             }}
           />
         );
