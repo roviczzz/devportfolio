@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useTransition, useSpring, a } from '@react-spring/web';
 import { MapPin, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
 import { getOptimizedUrl } from '../utils/images';
-import CommandPalette, { filterItems, getItemIndex } from 'react-cmdk';
+import cmdk, { filterItems, getItemIndex } from 'react-cmdk';
 import 'react-cmdk/dist/cmdk.css';
+
+const CommandPalette = (cmdk as any).default || cmdk; // eslint-disable-line @typescript-eslint/no-explicit-any
 import ProjectModal, { type Project } from '../components/ProjectModal';
 import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
@@ -138,7 +140,12 @@ const Home = () => {
               <span className="cmdk-custom-item-subtitle">{c.issuer}</span>
             </div>
           ),
-          keywords: [c.name, c.issuer || '']
+          keywords: [c.name, c.issuer || ''],
+          label: 'View',
+          onClick: () => {
+            if (c.url) window.open(c.url, '_blank', 'noopener');
+            setCmdkOpen(false);
+          }
         }))
       }
     ],
@@ -164,7 +171,7 @@ const Home = () => {
     </div>
   ));
 
-  const experienceContent = experiences.length > 0 ? experiences.map((exp) => (
+  const experienceContent = experiences.length > 0 ? experiences.slice(0, 4).map((exp) => (
     <div className="list-item-row" key={exp.id}>
       {exp.image_url && <img src={getOptimizedUrl(exp.image_url, 120, 120)} alt={exp.company || ''} className="item-image" loading="lazy" decoding="async" />}
       <div className="item-text-group">
@@ -207,7 +214,7 @@ const Home = () => {
     </>
   );
 
-  const certificatesContent = certificates.length > 0 ? certificates.map((cert) => (
+  const certificatesContent = certificates.length > 0 ? certificates.slice(0, 4).map((cert) => (
     <SpringButton
       key={cert.id}
       href={cert.url || undefined}
@@ -248,7 +255,7 @@ const Home = () => {
     </>
   );
 
-  const projectsContent = projects.length > 0 ? projects.map((project) => (
+  const projectsContent = projects.length > 0 ? projects.slice(0, 4).map((project) => (
     <div
       key={project.id}
       className="list-item clickable"
@@ -454,7 +461,7 @@ const Home = () => {
 
       <CommandPalette
         onChangeSearch={setCmdkSearch}
-        onChangeOpen={(open) => {
+        onChangeOpen={(open: boolean) => {
           setCmdkOpen(open);
           if (!open) {
             setTimeout(() => setCmdkPage('root'), 300);

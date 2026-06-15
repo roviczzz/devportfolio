@@ -11,6 +11,24 @@ import LoadingSpinner from '../../components/admin/LoadingSpinner';
 
 const emptyForm = { name: '', issuer: '', date_issued: '', url: '', image_url: '' };
 
+const MONTHS = [
+  { value: '01', label: 'January' },
+  { value: '02', label: 'February' },
+  { value: '03', label: 'March' },
+  { value: '04', label: 'April' },
+  { value: '05', label: 'May' },
+  { value: '06', label: 'June' },
+  { value: '07', label: 'July' },
+  { value: '08', label: 'August' },
+  { value: '09', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' }
+];
+
+const currentYear = new Date().getFullYear();
+const YEARS = Array.from({ length: 50 }, (_, i) => (currentYear - i).toString());
+
 export default function AdminCertificates() {
   const [items, setItems] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,11 +64,15 @@ export default function AdminCertificates() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const payload = {
+      ...form,
+      date_issued: form.date_issued ? `${form.date_issued}-01` : null,
+    };
     if (editingId) {
-      await supabase.from('certificates').update(form).eq('id', editingId);
+      await supabase.from('certificates').update(payload).eq('id', editingId);
     } else {
       const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
-      await supabase.from('certificates').insert({ ...form, sort_order: maxOrder + 1 });
+      await supabase.from('certificates').insert({ ...payload, sort_order: maxOrder + 1 });
     }
     setAdding(false);
     setEditingId(null);
@@ -62,7 +84,7 @@ export default function AdminCertificates() {
     setForm({
       name: item.name,
       issuer: item.issuer || '',
-      date_issued: item.date_issued || '',
+      date_issued: item.date_issued ? item.date_issued.slice(0, 7) : '',
       url: item.url || '',
       image_url: item.image_url || '',
     });
@@ -92,7 +114,34 @@ export default function AdminCertificates() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Date Issued</label>
-        <input className="admin-input" type="date" value={form.date_issued} onChange={(e) => setForm({ ...form, date_issued: e.target.value })} />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <select
+            className="admin-input"
+            value={form.date_issued ? form.date_issued.split('-')[1] : ''}
+            onChange={(e) => {
+              const m = e.target.value;
+              const y = form.date_issued ? form.date_issued.split('-')[0] : '';
+              if (!m && !y) setForm({ ...form, date_issued: '' });
+              else setForm({ ...form, date_issued: `${y || currentYear}-${m || '01'}` });
+            }}
+          >
+            <option value="">Month</option>
+            {MONTHS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+          <select
+            className="admin-input"
+            value={form.date_issued ? form.date_issued.split('-')[0] : ''}
+            onChange={(e) => {
+              const y = e.target.value;
+              const m = form.date_issued ? form.date_issued.split('-')[1] : '';
+              if (!m && !y) setForm({ ...form, date_issued: '' });
+              else setForm({ ...form, date_issued: `${y || currentYear}-${m || '01'}` });
+            }}
+          >
+            <option value="">Year</option>
+            {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </div>
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Credential URL</label>
@@ -190,7 +239,7 @@ export default function AdminCertificates() {
               ) : (
                 <div style={{ fontSize: '0.85rem', color: '#555', lineHeight: 1.5 }}>
                   {item.issuer && <p style={{ margin: 0 }}>Issuer: {item.issuer}</p>}
-                  {item.date_issued && <p style={{ margin: '0.25rem 0 0' }}>Date: {item.date_issued}</p>}
+                  {item.date_issued && <p style={{ margin: '0.25rem 0 0' }}>Date: {new Date(item.date_issued + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}</p>}
                   {item.url && <p style={{ margin: '0.25rem 0 0' }}><a href={item.url} target="_blank" rel="noreferrer" style={{ color: '#ff2d55' }}>Credential URL &rarr;</a></p>}
                 </div>
               )

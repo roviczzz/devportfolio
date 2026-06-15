@@ -41,7 +41,7 @@ export interface Project {
 interface ProjectModalProps {
   project: Project | null;
   onClose: () => void;
-  style?: any;
+  style?: any; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) => {
