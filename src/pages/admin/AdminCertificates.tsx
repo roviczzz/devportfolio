@@ -243,8 +243,6 @@ export default function AdminCertificates() {
       {loading ? <LoadingSpinner /> : (
         <div onDragOver={handleContainerDragOver} onDrop={handleContainerDrop}>
           {items.map((item, i) => {
-        const isEditing = editingId === item.id;
-
         const ITEM_H = 64;
         const getShift = () => {
           if (draggedIdx === null || hoveredIdx === null) return 0;
