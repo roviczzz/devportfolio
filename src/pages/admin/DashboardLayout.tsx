@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useNavigate, Link } from 'react-router-dom';
 import { supabase } from '../../utils/supabase';
 import { FadeInUp } from '../../components/admin/Animations';
+import { ToastProvider } from '../../components/admin/ToastContext';
 
 const navItems = [
   { to: '/admin', label: 'Overview', end: true },
@@ -54,7 +55,9 @@ export default function DashboardLayout() {
       </aside>
 
       <main className="admin-main">
-        <Outlet />
+        <ToastProvider>
+          <Outlet />
+        </ToastProvider>
       </main>
     </div>
   );

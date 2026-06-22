@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useToast } from '../../components/admin/ToastContext';
 import { supabase } from '../../utils/supabase';
 import type { Widget } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -15,6 +16,7 @@ import WidgetCarousel from '../../components/WidgetCarousel';
 import PhotoCarousel from '../../components/PhotoCarousel';
 
 export default function AdminWidgets() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<Widget[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -30,6 +32,8 @@ export default function AdminWidgets() {
   const [formConfig, setFormConfig] = useState('{}');
   const [deleting, setDeleting] = useState<Widget | null>(null);
   const [posModalUrl, setPosModalUrl] = useState<string | null>(null);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -39,9 +43,59 @@ export default function AdminWidgets() {
     });
   }, []);
 
+  const endDrag = () => {
+    setDraggedIdx(null);
+    setHoveredIdx(null);
+  };
+
+  useEffect(() => {
+    window.addEventListener('dragend', endDrag);
+    return () => window.removeEventListener('dragend', endDrag);
+  }, []);
+
   const reloadItems = async () => {
     const { data } = await supabase.from('widgets').select('*').order('sort_order');
     if (data) setItems(data as Widget[]);
+  };
+
+  const handleContainerDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null || hoveredIdx === null || draggedIdx === hoveredIdx) return endDrag();
+
+    const reordered = [...items];
+    const [moved] = reordered.splice(draggedIdx, 1);
+    reordered.splice(hoveredIdx, 0, moved);
+
+    setItems(reordered);
+
+    for (let idx = 0; idx < reordered.length; idx++) {
+      if (reordered[idx].sort_order !== idx) {
+        reordered[idx].sort_order = idx;
+        supabase.from('widgets').update({ sort_order: idx }).eq('id', reordered[idx].id).then();
+      }
+    }
+    showToast('Widgets reordered', 'success');
+
+    endDrag();
+  };
+
+  const handleContainerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null) return;
+    const els = document.querySelectorAll<HTMLElement>('[data-widget-index]');
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    els.forEach((el) => {
+      const idx = Number(el.dataset.widgetIndex);
+      if (isNaN(idx)) return;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+    });
+    if (bestIdx >= 0 && bestIdx !== hoveredIdx) {
+      setHoveredIdx(bestIdx);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -49,16 +103,21 @@ export default function AdminWidgets() {
     let parsed: Record<string, unknown> = {};
     try { parsed = JSON.parse(formConfig); } catch { parsed = {}; }
     const payload = { name: formName, type: formType, config: parsed };
-    if (editingId) {
-      await supabase.from('widgets').update(payload).eq('id', editingId);
-    } else {
-      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
-      await supabase.from('widgets').insert({ ...payload, sort_order: maxOrder + 1 });
+    try {
+      if (editingId) {
+        await supabase.from('widgets').update(payload).eq('id', editingId);
+      } else {
+        const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+        await supabase.from('widgets').insert({ ...payload, sort_order: maxOrder + 1 });
+      }
+      showToast(`Widget ${editingId ? 'updated' : 'created'} successfully`, 'success');
+      setAdding(false);
+      setEditingId(null);
+      resetForm();
+      reloadItems();
+    } catch {
+      showToast('Failed to save widget', 'error');
     }
-    setAdding(false);
-    setEditingId(null);
-    resetForm();
-    reloadItems();
   };
 
   const handleEdit = (item: Widget) => {
@@ -69,9 +128,14 @@ export default function AdminWidgets() {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from('widgets').delete().eq('id', id);
-    setDeleting(null);
-    reloadItems();
+    try {
+      await supabase.from('widgets').delete().eq('id', id);
+      showToast('Widget deleted successfully', 'success');
+      setDeleting(null);
+      reloadItems();
+    } catch {
+      showToast('Failed to delete widget', 'error');
+    }
   };
 
   const cancelEdit = () => {
@@ -86,8 +150,12 @@ export default function AdminWidgets() {
   };
 
   const toggleEnabled = async (item: Widget) => {
-    await supabase.from('widgets').update({ is_enabled: !item.is_enabled }).eq('id', item.id);
-    reloadItems();
+    try {
+      await supabase.from('widgets').update({ is_enabled: !item.is_enabled }).eq('id', item.id);
+      reloadItems();
+    } catch {
+      showToast('Failed to toggle widget', 'error');
+    }
   };
 
   const parsedConfig = (() => { try { return JSON.parse(formConfig) as Record<string, unknown>; } catch { return {}; } })();
@@ -314,28 +382,36 @@ export default function AdminWidgets() {
         </div>
       </SlideDown>
 
-      {loading ? <LoadingSpinner /> : items.map((item, i) => {
+      {loading ? <LoadingSpinner /> : (
+        <div onDragOver={handleContainerDragOver} onDrop={handleContainerDrop}>
+          {items.map((item, i) => {
         const isEditing = editingId === item.id;
+
+        const ITEM_H = 64;
+        const getShift = () => {
+          if (draggedIdx === null || hoveredIdx === null) return 0;
+          if (i === draggedIdx) return 0;
+          if (draggedIdx < hoveredIdx && i > draggedIdx && i <= hoveredIdx) return -ITEM_H;
+          if (draggedIdx > hoveredIdx && i >= hoveredIdx && i < draggedIdx) return ITEM_H;
+          return 0;
+        };
+        const shift = getShift();
+        const isDragging = i === draggedIdx;
+        const isLiveShift = draggedIdx !== null && shift !== 0;
+
         return (
           <FadeInUp key={item.id} delay={i * 20}>
             <div
-              draggable
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={async (e) => {
-                e.preventDefault();
-                const fromIdx = Number(e.dataTransfer.getData('text/plain'));
-                if (fromIdx === i) return;
-                const a = items[fromIdx];
-                const b = items[i];
-                const reordered = [...items];
-                [reordered[fromIdx], reordered[i]] = [reordered[i], reordered[fromIdx]];
-                setItems(reordered);
-                await supabase.from('widgets').update({ sort_order: b.sort_order }).eq('id', a.id);
-                await supabase.from('widgets').update({ sort_order: a.sort_order }).eq('id', b.id);
-                reloadItems();
+              data-widget-index={i}
+              style={{
+                transform: shift ? `translateY(${shift}px)` : undefined,
+                transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
+                ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
+                ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
               }}
-              style={{ opacity: 1 }}
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; setDraggedIdx(i); }}
+              onDragOver={(e) => e.preventDefault()}
             >
             <CollapsibleCard
               open={isEditing ? true : undefined}
@@ -403,6 +479,8 @@ export default function AdminWidgets() {
           </FadeInUp>
         );
       })}
+        </div>
+      )}
 
       {deleting && (
         <ConfirmModal

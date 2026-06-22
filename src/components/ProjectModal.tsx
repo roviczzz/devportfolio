@@ -50,8 +50,18 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
   const [showHint, setShowHint] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
+  const [isExpanded, setIsExpanded] = useState(false);
+
   const currentUrl = project ? getOptimizedUrl(project.images.filter(Boolean)[activeIdx], 800, 450, 75, 'contain') : '';
+  const expandedUrl = project ? getOptimizedUrl(project.images.filter(Boolean)[activeIdx], 1920, 1080, 85, 'contain') : '';
   const isLoaded = loadedUrls.has(currentUrl);
+
+  const expandSpring = useSpring({
+    opacity: isExpanded ? 1 : 0,
+    transform: isExpanded ? 'scale(1)' : 'scale(0.95)',
+    pointerEvents: isExpanded ? ('auto' as const) : ('none' as const),
+    config: { tension: 300, friction: 25 },
+  });
 
   const hintSpring = useSpring({
     opacity: showHint ? 1 : 0,
@@ -117,8 +127,9 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
                     className="modal-img-main" 
                     fetchPriority="high" 
                     decoding="async"
+                    onClick={() => setIsExpanded(true)}
                     onLoad={() => setLoadedUrls(prev => new Set(prev).add(currentUrl))}
-                    style={{ ...imgSpring, position: 'relative', zIndex: 1 }}
+                    style={{ ...imgSpring, position: 'relative', zIndex: 1, cursor: 'zoom-in' }}
                   />
                 </div>
               )}
@@ -180,6 +191,40 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
             <span className="modal-menu-label">Back</span>
           </button>
         </div>
+      </animated.div>
+
+      <animated.div
+        style={{
+          ...expandSpring,
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          backgroundColor: 'rgba(0, 0, 0, 0.9)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'zoom-out'
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsExpanded(false);
+        }}
+      >
+        <animated.img
+          src={expandedUrl}
+          alt="Expanded"
+          style={{
+            maxWidth: '90vw',
+            maxHeight: '90vh',
+            objectFit: 'contain',
+            borderRadius: '8px',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsExpanded(false);
+          }}
+        />
       </animated.div>
     </animated.div>,
     document.body

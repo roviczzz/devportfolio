@@ -13,7 +13,7 @@ import PhotoCarousel from '../components/PhotoCarousel';
 import SpringButton from '../components/SpringButton';
 import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
-import type { Experience, TechStackItem, Certificate, Widget } from '../utils/types';
+import type { Experience, TechStackItem, Certificate, Widget, TechCategory } from '../utils/types';
 
 const STORAGE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/';
 
@@ -26,6 +26,7 @@ const Home = () => {
   const [aboutText, setAboutText] = useState('');
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [techStack, setTechStack] = useState<TechStackItem[]>([]);
+  const [techCategories, setTechCategories] = useState<TechCategory[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [widgets, setWidgets] = useState<Widget[]>([]);
@@ -45,10 +46,13 @@ const Home = () => {
       supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
         if (data) setTechStack(data as TechStackItem[]);
       }),
+      supabase.from('tech_categories').select('*').order('sort_order', { ascending: true }).then(({ data }) => {
+        if (data) setTechCategories(data as TechCategory[]);
+      }),
       supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
         if (data) setCertificates(data as Certificate[]);
       }),
-      supabase.from('projects').select('*').order('created_at', { ascending: false }).then(({ data }) => {
+      supabase.from('projects').select('*').order('sort_order', { ascending: true }).then(({ data }) => {
         if (data) setProjects(data as Project[]);
       }),
       supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
@@ -160,16 +164,31 @@ const Home = () => {
     document.title = 'Rovic Rodriguez | Full Stack Web Developer';
   }, []);
 
-  const techStackContent = Object.entries(groupedTech).map(([category, items]) => (
-    <div className="tech-category" key={category}>
-      <h3 className="tech-cat-title">{category}</h3>
-      <div className="tech-list">
-        {items.map((item) => (
-          <span className="tech-item" key={item.id}>{item.name}</span>
-        ))}
-      </div>
-    </div>
-  ));
+  const techStackContent = techCategories.length > 0
+    ? techCategories.map((category) => {
+        const items = groupedTech[category.name] || [];
+        if (items.length === 0) return null;
+        return (
+          <div className="tech-category" key={category.id}>
+            <h3 className="tech-cat-title">{category.name}</h3>
+            <div className="tech-list">
+              {items.map((item) => (
+                <span className="tech-item" key={item.id}>{item.name}</span>
+              ))}
+            </div>
+          </div>
+        );
+      })
+    : Object.entries(groupedTech).map(([category, items]) => (
+        <div className="tech-category" key={category}>
+          <h3 className="tech-cat-title">{category}</h3>
+          <div className="tech-list">
+            {items.map((item) => (
+              <span className="tech-item" key={item.id}>{item.name}</span>
+            ))}
+          </div>
+        </div>
+      ));
 
   const experienceContent = experiences.length > 0 ? experiences.slice(0, 4).map((exp) => (
     <div className="list-item-row" key={exp.id}>

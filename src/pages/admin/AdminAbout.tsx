@@ -4,8 +4,10 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import type { About } from '../../utils/types';
 import { FadeInUp } from '../../components/admin/Animations';
+import { useToast } from '../../components/admin/ToastContext';
 
 export default function AdminAbout() {
+  const { showToast } = useToast();
   const [content, setContent] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -17,11 +19,17 @@ export default function AdminAbout() {
 
   const handleSave = async () => {
     setSaving(true);
-    const { data: existing } = await supabase.from('about').select('id').limit(1);
-    if (existing && existing.length > 0) {
-      await supabase.from('about').update({ content, updated_at: new Date().toISOString() }).eq('id', existing[0].id);
-    } else {
-      await supabase.from('about').insert({ content });
+    try {
+      const { data: existing } = await supabase.from('about').select('id').limit(1);
+      if (existing && existing.length > 0) {
+        await supabase.from('about').update({ content, updated_at: new Date().toISOString() }).eq('id', existing[0].id);
+        showToast('About saved', 'success');
+      } else {
+        await supabase.from('about').insert({ content });
+        showToast('About created', 'success');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
     setSaving(false);
   };
@@ -42,7 +50,7 @@ export default function AdminAbout() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={12}
-                style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.85rem', lineHeight: 1.6 }}
+                style={{ fontFamily: 'var(--admin-font)', fontSize: '0.9rem', lineHeight: 1.7 }}
               />
             </div>
             <button className="admin-btn admin-btn-primary" onClick={handleSave} disabled={saving}>

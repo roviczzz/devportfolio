@@ -18,6 +18,12 @@ export interface TechStackItem {
   created_at: string;
 }
 
+export interface TechCategory {
+  id: string;
+  name: string;
+  sort_order: number;
+}
+
 export interface Certificate {
   id: string;
   name: string;

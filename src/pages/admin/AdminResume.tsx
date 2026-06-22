@@ -4,16 +4,17 @@ import type { Resume } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
+import { useToast } from '../../components/admin/ToastContext';
 
 const STORAGE_BUCKET = 'portfolio-assets';
 const RESUME_FOLDER = 'resume';
 const TABLE = 'resume';
 
 export default function AdminResume() {
+  const { showToast } = useToast();
   const [resume, setResume] = useState<Resume | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     loadResume();
@@ -21,92 +22,102 @@ export default function AdminResume() {
 
   const loadResume = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from(TABLE).select('*').limit(1).maybeSingle();
-    if (error) {
-      showMsg('Failed to load resume: ' + error.message, 'error');
-    } else if (data) {
-      setResume(data as Resume);
+    try {
+      const { data, error } = await supabase.from(TABLE).select('*').limit(1).maybeSingle();
+      if (error) {
+        showToast('Failed to load resume: ' + error.message, 'error');
+      } else if (data) {
+        setResume(data as Resume);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to load resume', 'error');
     }
     setLoading(false);
-  };
-
-  const showMsg = (text: string, type: 'success' | 'error') => {
-    setMessage({ text, type });
-    setTimeout(() => setMessage(null), 4000);
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== 'application/pdf') {
-      showMsg('Only PDF files are allowed.', 'error');
+      showToast('Only PDF files are allowed.', 'error');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      showMsg('File must be under 10MB.', 'error');
+      showToast('File must be under 10MB.', 'error');
       return;
     }
 
     setUploading(true);
-    setMessage(null);
 
-    const filePath = `${RESUME_FOLDER}/${file.name}`;
+    try {
+      const filePath = `${RESUME_FOLDER}/${file.name}`;
 
-    const { error: uploadError } = await supabase.storage
-      .from(STORAGE_BUCKET)
-      .upload(filePath, file, { upsert: true });
+      const { error: uploadError } = await supabase.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, file, { upsert: true });
 
-    if (uploadError) {
-      showMsg('Upload failed: ' + uploadError.message, 'error');
-      setUploading(false);
-      return;
-    }
-
-    const { data: urlData } = supabase.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(filePath);
-
-    const publicUrl = urlData?.publicUrl;
-    if (!publicUrl) {
-      showMsg('Failed to get public URL.', 'error');
-      setUploading(false);
-      return;
-    }
-
-    if (resume) {
-      const oldPath = resume.url.split(`${STORAGE_BUCKET}/`)[1]?.split('?')[0];
-      const { error: dbError } = await supabase.from(TABLE).update({ url: publicUrl, updated_at: new Date().toISOString() }).eq('id', resume.id);
-      if (dbError) {
-        showMsg('Database update failed: ' + dbError.message, 'error');
+      if (uploadError) {
+        showToast('Upload failed: ' + uploadError.message, 'error');
         setUploading(false);
+        return;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(filePath);
+
+      const publicUrl = urlData?.publicUrl;
+      if (!publicUrl) {
+        showToast('Failed to get public URL.', 'error');
+        setUploading(false);
+        return;
+      }
+
+      if (resume) {
+        const oldPath = resume.url.split(`${STORAGE_BUCKET}/`)[1]?.split('?')[0];
+        const { error: dbError } = await supabase.from(TABLE).update({ url: publicUrl, updated_at: new Date().toISOString() }).eq('id', resume.id);
+        if (dbError) {
+          showToast('Database update failed: ' + dbError.message, 'error');
+          setUploading(false);
+          return;
+        }
+        if (oldPath) {
+          await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]).catch(() => {});
+        }
+      } else {
+        const { error: dbError } = await supabase.from(TABLE).insert({ url: publicUrl });
+        if (dbError) {
+          showToast('Database insert failed: ' + dbError.message, 'error');
+          setUploading(false);
+          return;
+        }
+      }
+
+      await loadResume();
+      showToast('Resume uploaded successfully.', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed', 'error');
+    }
+    setUploading(false);
+  };
+
+  const handleRemove = async () => {
+    if (!resume) return;
+    try {
+      const oldPath = resume.url.split(`${STORAGE_BUCKET}/`)[1]?.split('?')[0];
+      const { error } = await supabase.from(TABLE).delete().eq('id', resume.id);
+      if (error) {
+        showToast('Delete failed: ' + error.message, 'error');
         return;
       }
       if (oldPath) {
         await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]).catch(() => {});
       }
-    } else {
-      const { error: dbError } = await supabase.from(TABLE).insert({ url: publicUrl });
-      if (dbError) {
-        showMsg('Database insert failed: ' + dbError.message, 'error');
-        setUploading(false);
-        return;
-      }
+      setResume(null);
+      showToast('Resume removed.', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
     }
-
-    await loadResume();
-    setUploading(false);
-    showMsg('Resume uploaded successfully.', 'success');
-  };
-
-  const handleRemove = async () => {
-    if (!resume) return;
-    const oldPath = resume.url.split(`${STORAGE_BUCKET}/`)[1]?.split('?')[0];
-    await supabase.from(TABLE).delete().eq('id', resume.id);
-    if (oldPath) {
-      await supabase.storage.from(STORAGE_BUCKET).remove([oldPath]).catch(() => {});
-    }
-    setResume(null);
-    showMsg('Resume removed.', 'success');
   };
 
   const formatDate = (iso: string) => {
@@ -120,12 +131,6 @@ export default function AdminResume() {
         <h2><FontAwesomeIcon icon={faFilePdf} style={{ color: '#ff2d55', marginRight: 8 }} /> Resume</h2>
       </div>
 
-      {message && (
-        <div className={`admin-message ${message.type === 'error' ? 'admin-message-error' : 'admin-message-success'}`}
-          style={{ padding: '10px 14px', borderRadius: 8, marginBottom: '1rem', fontSize: '0.85rem', background: message.type === 'error' ? 'rgba(255,45,85,0.08)' : 'rgba(48,209,88,0.08)', color: message.type === 'error' ? '#d32f2f' : '#2e7d32' }}>
-          {message.text}
-        </div>
-      )}
 
       <div className="admin-card">
         <div className="admin-card-body">

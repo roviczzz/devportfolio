@@ -9,8 +9,10 @@ import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
+import { useToast } from '../../components/admin/ToastContext';
 
 export default function AdminProjects() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -26,7 +28,59 @@ export default function AdminProjects() {
   const [showWebsite, setShowWebsite] = useState(false);
   const [showSource, setShowSource] = useState(false);
   const [deleting, setDeleting] = useState<Project | null>(null);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const endDrag = () => {
+    setDraggedIdx(null);
+    setHoveredIdx(null);
+  };
+
+  useEffect(() => {
+    window.addEventListener('dragend', endDrag);
+    return () => window.removeEventListener('dragend', endDrag);
+  }, []);
+
+  const handleContainerDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null || hoveredIdx === null || draggedIdx === hoveredIdx) return endDrag();
+
+    const reordered = [...items];
+    const [moved] = reordered.splice(draggedIdx, 1);
+    reordered.splice(hoveredIdx, 0, moved);
+
+    setItems(reordered);
+
+    for (let idx = 0; idx < reordered.length; idx++) {
+      if (reordered[idx].sort_order !== idx) {
+        reordered[idx].sort_order = idx;
+        supabase.from('projects').update({ sort_order: idx }).eq('id', reordered[idx].id).then();
+      }
+    }
+    showToast('Projects reordered', 'success');
+
+    endDrag();
+  };
+
+  const handleContainerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null) return;
+    const els = document.querySelectorAll<HTMLElement>('[data-project-index]');
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    els.forEach((el) => {
+      const idx = Number(el.dataset.projectIndex);
+      if (isNaN(idx)) return;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+    });
+    if (bestIdx >= 0 && bestIdx !== hoveredIdx) {
+      setHoveredIdx(bestIdx);
+    }
+  };
 
   useEffect(() => {
     supabase.from('projects').select('*').order('sort_order').then(({ data, error }) => {
@@ -69,24 +123,30 @@ export default function AdminProjects() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      title,
-      role,
-      desc,
-      fullDesc,
-      tags,
-      images,
-      websiteUrl: websiteUrl || null,
-      sourceUrl: sourceUrl || null,
-    };
-    if (editingId) {
-      await supabase.from('projects').update(payload).eq('id', editingId);
-    } else {
-      const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
-      await supabase.from('projects').insert({ ...payload, sort_order: maxOrder + 1 });
+    try {
+      const payload = {
+        title,
+        role,
+        desc,
+        fullDesc,
+        tags,
+        images,
+        websiteUrl: websiteUrl || null,
+        sourceUrl: sourceUrl || null,
+      };
+      if (editingId) {
+        await supabase.from('projects').update(payload).eq('id', editingId);
+        showToast('Project updated', 'success');
+      } else {
+        const maxOrder = items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1);
+        await supabase.from('projects').insert({ ...payload, sort_order: maxOrder + 1 });
+        showToast('Project added', 'success');
+      }
+      resetForm();
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
-    resetForm();
-    reloadItems();
   };
 
   const handleEdit = (item: Project) => {
@@ -104,9 +164,14 @@ export default function AdminProjects() {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from('projects').delete().eq('id', id);
-    setDeleting(null);
-    reloadItems();
+    try {
+      await supabase.from('projects').delete().eq('id', id);
+      setDeleting(null);
+      showToast('Project deleted', 'success');
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
+    }
   };
 
   const formFields = (
@@ -187,35 +252,36 @@ export default function AdminProjects() {
         </div>
       </SlideDown>
 
-      {loading ? <LoadingSpinner /> : items.map((item, i) => {
+      {loading ? <LoadingSpinner /> : (
+        <div onDragOver={handleContainerDragOver} onDrop={handleContainerDrop}>
+          {items.map((item, i) => {
         const isEditing = editingId === item.id;
+
+        const ITEM_H = 64;
+        const getShift = () => {
+          if (draggedIdx === null || hoveredIdx === null) return 0;
+          if (i === draggedIdx) return 0;
+          if (draggedIdx < hoveredIdx && i > draggedIdx && i <= hoveredIdx) return -ITEM_H;
+          if (draggedIdx > hoveredIdx && i >= hoveredIdx && i < draggedIdx) return ITEM_H;
+          return 0;
+        };
+        const shift = getShift();
+        const isDragging = i === draggedIdx;
+        const isLiveShift = draggedIdx !== null && shift !== 0;
+
         return (
           <FadeInUp key={item.id} delay={i * 20}>
             <div
-              draggable
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={async (e) => {
-                e.preventDefault();
-                const fromIdxStr = e.dataTransfer.getData('text/plain');
-                if (!fromIdxStr && fromIdxStr !== '0') return;
-                const fromIdx = Number(fromIdxStr);
-                if (fromIdx === i) return;
-
-                const reordered = [...items];
-                const [moved] = reordered.splice(fromIdx, 1);
-                reordered.splice(i, 0, moved);
-
-                setItems(reordered);
-                
-                // Auto-heal duplicate sort_orders by updating everything to its new index
-                for (let idx = 0; idx < reordered.length; idx++) {
-                  if (reordered[idx].sort_order !== idx) {
-                    reordered[idx].sort_order = idx;
-                    supabase.from('projects').update({ sort_order: idx }).eq('id', reordered[idx].id);
-                  }
-                }
+              data-project-index={i}
+              style={{
+                transform: shift ? `translateY(${shift}px)` : undefined,
+                transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
+                ...(isDragging ? { opacity: 0 } : {}),
+                ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
               }}
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; setDraggedIdx(i); }}
+              onDragOver={(e) => e.preventDefault()}
             >
             <CollapsibleCard
               open={isEditing ? true : undefined}
@@ -271,6 +337,8 @@ export default function AdminProjects() {
           </FadeInUp>
         );
       })}
+        </div>
+      )}
 
       {deleting && (
         <ConfirmModal

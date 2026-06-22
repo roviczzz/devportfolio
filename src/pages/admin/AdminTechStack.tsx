@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
+import { useSpring, animated } from '@react-spring/web';
 import { supabase } from '../../utils/supabase';
 import ImageUploader from '../../components/admin/ImageUploader';
-import type { TechStackItem } from '../../utils/types';
+import type { TechStackItem, TechCategory } from '../../utils/types';
+import { useToast } from '../../components/admin/ToastContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCode } from '@fortawesome/free-solid-svg-icons';
+import { faCode, faGripVertical, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -12,37 +14,117 @@ import LoadingSpinner from '../../components/admin/LoadingSpinner';
 const emptyForm = { name: '', category: '', icon_url: '' };
 
 export default function AdminTechStack() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<TechStackItem[]>([]);
+  const [categories, setCategories] = useState<TechCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleting, setDeleting] = useState<TechStackItem | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
+  const [collapsedCats, setCollapsedCats] = useState<string[]>([]);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const endDrag = () => {
+    setCollapsedCats([]);
+    setDraggedIdx(null);
+    setHoveredIdx(null);
+  };
+
   useEffect(() => {
-    supabase.from('tech_stack').select('*').order('category').order('name').then(({ data }) => {
-      if (data) setItems(data as TechStackItem[]);
+    window.addEventListener('dragend', endDrag);
+    return () => window.removeEventListener('dragend', endDrag);
+  }, []);
+
+  const handleContainerDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null || hoveredIdx === null || draggedIdx === hoveredIdx) return endDrag();
+
+    const reordered = [...categories];
+    const [moved] = reordered.splice(draggedIdx, 1);
+      const targetIdx = hoveredIdx;
+    reordered.splice(targetIdx, 0, moved);
+
+    setCategories(reordered);
+
+    for (let idx = 0; idx < reordered.length; idx++) {
+      if (reordered[idx].sort_order !== idx) {
+        reordered[idx].sort_order = idx;
+        supabase.from('tech_categories').update({ sort_order: idx }).eq('id', reordered[idx].id).then();
+      }
+    }
+    showToast('Categories reordered', 'success');
+
+    endDrag();
+  };
+
+  const handleContainerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null) return;
+    const catEls = document.querySelectorAll<HTMLElement>('[data-cat-index]');
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    catEls.forEach((el) => {
+      const idx = Number(el.dataset.catIndex);
+      if (isNaN(idx)) return;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+    });
+    if (bestIdx >= 0 && bestIdx !== hoveredIdx) {
+      setHoveredIdx(bestIdx);
+    }
+  };
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from('tech_stack').select('*').order('category').order('name'),
+      supabase.from('tech_categories').select('*').order('sort_order')
+    ]).then(([techRes, catRes]) => {
+      if (techRes.data) setItems(techRes.data as TechStackItem[]);
+      if (catRes.data) setCategories(catRes.data as TechCategory[]);
       setLoading(false);
     });
   }, []);
 
   const reloadItems = async () => {
-    const { data } = await supabase.from('tech_stack').select('*').order('category').order('name');
-    if (data) setItems(data as TechStackItem[]);
+    const [techRes, catRes] = await Promise.all([
+      supabase.from('tech_stack').select('*').order('category').order('name'),
+      supabase.from('tech_categories').select('*').order('sort_order')
+    ]);
+    if (techRes.data) setItems(techRes.data as TechStackItem[]);
+    if (catRes.data) setCategories(catRes.data as TechCategory[]);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingId) {
-      await supabase.from('tech_stack').update(form).eq('id', editingId);
-    } else {
-      await supabase.from('tech_stack').insert(form);
+    try {
+      if (form.category) {
+        const exists = categories.find(c => c.name === form.category);
+        if (!exists) {
+          const maxOrder = categories.reduce((m, c) => Math.max(m, c.sort_order), -1);
+          await supabase.from('tech_categories').insert({ name: form.category, sort_order: maxOrder + 1 });
+        }
+      }
+
+      if (editingId) {
+        await supabase.from('tech_stack').update(form).eq('id', editingId);
+        showToast('Tech updated', 'success');
+      } else {
+        await supabase.from('tech_stack').insert(form);
+        showToast('Tech added', 'success');
+      }
+      setAdding(false);
+      setEditingId(null);
+      setForm(emptyForm);
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
-    setAdding(false);
-    setEditingId(null);
-    setForm(emptyForm);
-    reloadItems();
   };
 
   const handleEdit = (item: TechStackItem) => {
@@ -51,14 +133,47 @@ export default function AdminTechStack() {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from('tech_stack').delete().eq('id', id);
-    setDeleting(null);
-    reloadItems();
+    try {
+      await supabase.from('tech_stack').delete().eq('id', id);
+      setDeleting(null);
+      showToast('Tech deleted', 'success');
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
+    }
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setForm(emptyForm);
+  };
+
+  const handleDeleteCategoryKeepItems = async (catName: string) => {
+    try {
+      await Promise.all([
+        supabase.from('tech_stack').update({ category: null }).eq('category', catName),
+        supabase.from('tech_categories').delete().eq('name', catName),
+      ]);
+      setDeletingCategory(null);
+      showToast('Category deleted, items kept', 'success');
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
+    }
+  };
+
+  const handleDeleteCategoryAll = async (catName: string) => {
+    try {
+      await Promise.all([
+        supabase.from('tech_stack').delete().eq('category', catName),
+        supabase.from('tech_categories').delete().eq('name', catName),
+      ]);
+      setDeletingCategory(null);
+      showToast('Category and items deleted', 'success');
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
+    }
   };
 
   const grouped = items.reduce<Record<string, TechStackItem[]>>((acc, item) => {
@@ -68,7 +183,9 @@ export default function AdminTechStack() {
     return acc;
   }, {});
 
-  const categoryOrder = Object.keys(grouped).sort();
+  const dbCatNames = categories.map(c => c.name);
+  const extraCats = Object.keys(grouped).filter(c => !dbCatNames.includes(c));
+  const finalCategories = [...dbCatNames, ...extraCats];
 
   const formFields = (
     <>
@@ -80,7 +197,7 @@ export default function AdminTechStack() {
         <label className="admin-label">Category</label>
         <input className="admin-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Frontend, Backend, DevOps" list="category-suggestions" />
         <datalist id="category-suggestions">
-          {categoryOrder.map(cat => (
+          {finalCategories.map(cat => (
             <option key={cat} value={cat} />
           ))}
         </datalist>
@@ -113,10 +230,188 @@ export default function AdminTechStack() {
         </div>
       </SlideDown>
 
-      {loading ? <LoadingSpinner /> : categoryOrder.map(cat => (
-        <div key={cat} style={{ marginBottom: '1.5rem' }}>
-          <h3 className="admin-category-header">{cat}</h3>
-          {grouped[cat].map((item, i) => (
+      {loading ? <LoadingSpinner /> : (
+        <div onDragOver={handleContainerDragOver} onDrop={handleContainerDrop}>
+          {finalCategories.map(catName => {
+        const catObj = categories.find(c => c.name === catName);
+        const isDraggable = !!catObj;
+        const catIdx = catObj ? categories.findIndex(c => c.name === catName) : -1;
+
+        return (
+          <CategoryGroup
+            key={catName}
+            catName={catName}
+            items={grouped[catName] || []}
+            collapsed={collapsedCats.includes(catName)}
+            isDraggable={isDraggable}
+            catIdx={catIdx}
+            draggedIdx={draggedIdx}
+            hoveredIdx={hoveredIdx}
+            editingId={editingId}
+            formRef={formRef}
+            onDragStarted={() => {
+              setDraggedIdx(catIdx);
+              setCollapsedCats(finalCategories.filter(c => c !== catName));
+            }}
+            onDeleteCategory={isDraggable ? () => setDeletingCategory(catName) : undefined}
+            handleEdit={handleEdit}
+            handleDeleteClick={(item) => setDeleting(item)}
+            handleSave={handleSave}
+            cancelEdit={cancelEdit}
+            formFields={formFields}
+          />
+        );
+      })}
+        </div>
+      )}
+
+      {deleting && (
+        <ConfirmModal
+          message={`Delete tech "${deleting.name}"?`}
+          onConfirm={() => handleDelete(deleting.id)}
+          onCancel={() => setDeleting(null)}
+        />
+      )}
+
+      {deletingCategory && (
+        <div className="modal-overlay" onClick={() => setDeletingCategory(null)}>
+          <div className="modal-content" style={{ maxWidth: 420, padding: 32 }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>Delete "{deletingCategory}"</h3>
+            <p style={{ fontSize: '0.9rem', color: '#666', margin: '0.75rem 0 1.5rem', lineHeight: 1.6 }}>
+              Choose what happen to items inside this category.
+            </p>
+            <button
+              className="admin-btn admin-btn-danger"
+              style={{ width: '100%', justifyContent: 'center', padding: '0.6rem 1rem', border: '1px solid var(--admin-danger)' }}
+              onClick={() => handleDeleteCategoryAll(deletingCategory)}
+            >
+              Delete Everything
+            </button>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <button
+                className="admin-btn"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => handleDeleteCategoryKeepItems(deletingCategory)}
+              >
+                Keep Items
+              </button>
+              <button
+                className="admin-btn"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => setDeletingCategory(null)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CategoryGroup({
+  catName,
+  items,
+  collapsed,
+  isDraggable,
+  catIdx,
+  draggedIdx,
+  hoveredIdx,
+  editingId,
+  formRef,
+  onDragStarted,
+  onDeleteCategory,
+  handleEdit,
+  handleDeleteClick,
+  handleSave,
+  cancelEdit,
+  formFields,
+}: {
+  catName: string;
+  items: TechStackItem[];
+  collapsed: boolean;
+  isDraggable: boolean;
+  catIdx: number;
+  draggedIdx: number | null;
+  hoveredIdx: number | null;
+  editingId: string | null;
+  formRef: React.RefObject<HTMLFormElement | null>;
+  onDragStarted: () => void;
+  onDeleteCategory?: () => void;
+  handleEdit: (item: TechStackItem) => void;
+  handleDeleteClick: (item: TechStackItem) => void;
+  handleSave: (e: React.FormEvent) => Promise<void>;
+  cancelEdit: () => void;
+  formFields: React.JSX.Element;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [contentHeight, setContentHeight] = useState(0);
+
+  useEffect(() => {
+    if (contentRef.current) {
+      const h = contentRef.current.scrollHeight;
+      if (h > 0) setContentHeight(h);
+    }
+  }, [items]);
+
+  const springProps = useSpring({
+    height: collapsed ? 0 : contentHeight,
+    opacity: collapsed ? 0 : 1,
+    config: { tension: 280, friction: 25 },
+  });
+
+  const ITEM_H = 64;
+  const getShift = () => {
+    if (draggedIdx === null || hoveredIdx === null) return 0;
+    if (catIdx === draggedIdx) return 0;
+    if (draggedIdx < hoveredIdx && catIdx > draggedIdx && catIdx <= hoveredIdx) return -ITEM_H;
+    if (draggedIdx > hoveredIdx && catIdx >= hoveredIdx && catIdx < draggedIdx) return ITEM_H;
+    return 0;
+  };
+  const shift = getShift();
+  const isDragging = catIdx === draggedIdx;
+  const isLiveShift = draggedIdx !== null && shift !== 0;
+
+  return (
+    <div
+      data-cat-index={catIdx}
+      style={{
+        marginBottom: '1.5rem',
+        transform: shift ? `translateY(${shift}px)` : undefined,
+        transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
+        ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
+        ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
+      }}
+      draggable={isDraggable}
+      onDragStart={(e) => {
+        if (!isDraggable) return e.preventDefault();
+        e.dataTransfer.setData('text/plain', String(catIdx));
+        e.dataTransfer.effectAllowed = 'move';
+        onDragStarted();
+      }}
+      onDragOver={(e) => e.preventDefault()}
+    >
+      <h3 className="admin-category-header" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        {isDraggable && (
+          <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '1rem' }} title="Drag to reorder">
+            <FontAwesomeIcon icon={faGripVertical} />
+          </span>
+        )}
+        {catName}
+        {isDraggable && (
+          <span
+            style={{ cursor: 'pointer', color: '#ff3b30', fontSize: '0.8rem', marginLeft: 'auto', opacity: 0.6 }}
+            title="Delete category"
+            onClick={(e) => { e.stopPropagation(); onDeleteCategory?.(); }}
+          >
+            <FontAwesomeIcon icon={faTrash} />
+          </span>
+        )}
+      </h3>
+      <animated.div style={{ overflow: 'hidden', ...springProps }}>
+        <div ref={contentRef}>
+          {items.map((item, i) => (
             <FadeInUp key={item.id} delay={i * 20}>
               <CollapsibleCard
                 open={editingId === item.id ? true : undefined}
@@ -140,7 +435,7 @@ export default function AdminTechStack() {
                   ) : (
                     <>
                       <button className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); handleEdit(item); }}>Edit</button>
-                      <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); setDeleting(item); }}>Delete</button>
+                      <button className="admin-btn admin-btn-sm admin-btn-danger" onClick={(e) => { e.stopPropagation(); handleDeleteClick(item); }}>Delete</button>
                     </>
                   )
                 }
@@ -163,15 +458,7 @@ export default function AdminTechStack() {
             </FadeInUp>
           ))}
         </div>
-      ))}
-
-      {deleting && (
-        <ConfirmModal
-          message={`Delete tech "${deleting.name}"?`}
-          onConfirm={() => handleDelete(deleting.id)}
-          onCancel={() => setDeleting(null)}
-        />
-      )}
+      </animated.div>
     </div>
   );
 }

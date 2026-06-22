@@ -8,6 +8,7 @@ import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
+import { useToast } from '../../components/admin/ToastContext';
 
 const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '', image_url: '' };
 
@@ -18,7 +19,10 @@ export default function AdminExperiences() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [deleting, setDeleting] = useState<Experience | null>(null);
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     supabase.from('experiences').select('*').order('sort_order').then(({ data, error }) => {
@@ -34,6 +38,16 @@ export default function AdminExperiences() {
     });
   }, []);
 
+  const endDrag = () => {
+    setDraggedIdx(null);
+    setHoveredIdx(null);
+  };
+
+  useEffect(() => {
+    window.addEventListener('dragend', endDrag);
+    return () => window.removeEventListener('dragend', endDrag);
+  }, []);
+
   const reloadItems = async () => {
     const { data, error } = await supabase.from('experiences').select('*').order('sort_order');
     if (error || !data) {
@@ -44,25 +58,67 @@ export default function AdminExperiences() {
     }
   };
 
+  const handleContainerDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null || hoveredIdx === null || draggedIdx === hoveredIdx) return endDrag();
+
+    const reordered = [...items];
+    const [moved] = reordered.splice(draggedIdx, 1);
+    reordered.splice(hoveredIdx, 0, moved);
+
+    setItems(reordered);
+
+    for (let idx = 0; idx < reordered.length; idx++) {
+      if (reordered[idx].sort_order !== idx) {
+        reordered[idx].sort_order = idx;
+        supabase.from('experiences').update({ sort_order: idx }).eq('id', reordered[idx].id).then();
+      }
+    }
+    showToast('Experiences reordered', 'success');
+
+    endDrag();
+  };
+
+  const handleContainerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggedIdx === null) return;
+    const els = document.querySelectorAll<HTMLElement>('[data-exp-index]');
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    els.forEach((el) => {
+      const idx = Number(el.dataset.expIndex);
+      if (isNaN(idx)) return;
+      const r = el.getBoundingClientRect();
+      const mid = r.top + r.height / 2;
+      const dist = Math.abs(e.clientY - mid);
+      if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+    });
+    if (bestIdx >= 0 && bestIdx !== hoveredIdx) {
+      setHoveredIdx(bestIdx);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      ...form,
-      start_date: form.start_date || null,
-      end_date: form.end_date || null,
-      image_url: form.image_url || null,
-    };
-    const { error } = editingId
-      ? await supabase.from('experiences').update(payload).eq('id', editingId)
-      : await supabase.from('experiences').insert({ ...payload, sort_order: items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1) + 1 });
-    if (error) {
-      console.error('Save error:', error);
-      return;
+    try {
+      const payload = {
+        ...form,
+        start_date: form.start_date || null,
+        end_date: form.end_date || null,
+        image_url: form.image_url || null,
+      };
+      const { error } = editingId
+        ? await supabase.from('experiences').update(payload).eq('id', editingId)
+        : await supabase.from('experiences').insert({ ...payload, sort_order: items.reduce((m, w) => Math.max(m, w.sort_order || 0), -1) + 1 });
+      if (error) throw error;
+      showToast('Experience saved', 'success');
+      setAdding(false);
+      setEditingId(null);
+      setForm(emptyForm);
+      reloadItems();
+    } catch (err: any) {
+      showToast(err.message, 'error');
     }
-    setAdding(false);
-    setEditingId(null);
-    setForm(emptyForm);
-    reloadItems();
   };
 
   const handleEdit = (item: Experience) => {
@@ -78,9 +134,15 @@ export default function AdminExperiences() {
   };
 
   const handleDelete = async (id: string) => {
-    await supabase.from('experiences').delete().eq('id', id);
-    setDeleting(null);
-    reloadItems();
+    try {
+      const { error } = await supabase.from('experiences').delete().eq('id', id);
+      if (error) throw error;
+      showToast('Experience deleted', 'success');
+      setDeleting(null);
+      reloadItems();
+    } catch (err: any) {
+      showToast(err.message, 'error');
+    }
   };
 
   const cancelEdit = () => {
@@ -150,33 +212,37 @@ export default function AdminExperiences() {
         </div>
       </SlideDown>
 
-      {loading ? <LoadingSpinner /> : items.map((item, i) => (
-        <FadeInUp key={item.id} delay={i * 20}>
-          <div
-            draggable
-            onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={async (e) => {
-              e.preventDefault();
-              const fromIdxStr = e.dataTransfer.getData('text/plain');
-              if (!fromIdxStr && fromIdxStr !== '0') return;
-              const fromIdx = Number(fromIdxStr);
-              if (fromIdx === i) return;
+      {loading ? <LoadingSpinner /> : (
+        <div onDragOver={handleContainerDragOver} onDrop={handleContainerDrop}>
+          {items.map((item, i) => {
+        const isEditing = editingId === item.id;
 
-              const reordered = [...items];
-              const [moved] = reordered.splice(fromIdx, 1);
-              reordered.splice(i, 0, moved);
+        const ITEM_H = 64;
+        const getShift = () => {
+          if (draggedIdx === null || hoveredIdx === null) return 0;
+          if (i === draggedIdx) return 0;
+          if (draggedIdx < hoveredIdx && i > draggedIdx && i <= hoveredIdx) return -ITEM_H;
+          if (draggedIdx > hoveredIdx && i >= hoveredIdx && i < draggedIdx) return ITEM_H;
+          return 0;
+        };
+        const shift = getShift();
+        const isDragging = i === draggedIdx;
+        const isLiveShift = draggedIdx !== null && shift !== 0;
 
-              setItems(reordered);
-              
-              for (let idx = 0; idx < reordered.length; idx++) {
-                if (reordered[idx].sort_order !== idx) {
-                  reordered[idx].sort_order = idx;
-                  supabase.from('experiences').update({ sort_order: idx }).eq('id', reordered[idx].id);
-                }
-              }
-            }}
-          >
+        return (
+          <FadeInUp key={item.id} delay={i * 20}>
+            <div
+              data-exp-index={i}
+              style={{
+                transform: shift ? `translateY(${shift}px)` : undefined,
+                transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
+                ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
+                ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
+              }}
+              draggable
+              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; setDraggedIdx(i); }}
+              onDragOver={(e) => e.preventDefault()}
+            >
           <CollapsibleCard
             open={editingId === item.id ? true : undefined}
             info={
@@ -227,7 +293,10 @@ export default function AdminExperiences() {
           />
           </div>
         </FadeInUp>
-      ))}
+        );
+      })}
+        </div>
+      )}
 
       {deleting && (
         <ConfirmModal
