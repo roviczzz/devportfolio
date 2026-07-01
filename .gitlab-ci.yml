@@ -1,0 +1,12 @@
+create-pages:
+  stage: deploy
+  image: node:20
+  script:
+    - npm install
+    - npm run build
+  pages:
+    publish: dist
+  artifacts:
+    paths:
+      - dist
+
