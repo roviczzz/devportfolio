@@ -161,7 +161,7 @@ const Home = () => {
       window.history.replaceState(null, '', window.location.pathname);
     }
     window.scrollTo(0, 0);
-    document.title = 'Rovic Rodriguez | Full Stack Web Developer';
+    document.title = 'Rovic Rodriguez — Software Developer';
   }, []);
 
   const techStackContent = techCategories.length > 0
@@ -320,7 +320,7 @@ const Home = () => {
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
               <p className="hero-location"><MapPin size={14} /> Cavite, Philippines</p>
-              <h2 className="hero-subtitle">Full Stack Web Developer \ IT Specialist \ Exploring DevOps & AI </h2>
+              <h2 className="hero-subtitle">Software Developer, DevOps & AI </h2>
               <div className="hero-btn-group">
                 <SpringButton href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
                   Contact Me
