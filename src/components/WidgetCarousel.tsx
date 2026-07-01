@@ -392,8 +392,10 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
     <div className="wc-gallery" onClick={handleManualShuffle}>
       <div className="wc-gallery-grid" style={{ display: 'block', position: 'relative' }}>
         {springs.map(({ x, y }, i) => (
-          <animated.div
+          <animated.img
             key={i}
+            src={images[i]}
+            alt=""
             className="wc-gallery-item"
             style={{
               position: 'absolute',
@@ -401,7 +403,6 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
               height: 'calc(50% - 2px)', // Accounts for 1 gap of 4px across 2 items
               left: x.to(val => `calc(${val}% + ${(val / (100 / 3)) * 1.33}px)`), 
               top: y.to(val => `calc(${val}% + ${(val / 50) * 2}px)`),
-              backgroundImage: `url(${images[i]})`,
             }}
           />
         ))}

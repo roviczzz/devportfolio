@@ -1020,9 +1020,8 @@ body {
 
 .wc-gallery-item {
   border-radius: 4px;
-  background-size: cover;
-  background-position: center;
-  image-orientation: from-image;
+  object-fit: cover;
+  object-position: center;
 }
 
 .wc-typing-overlay {
