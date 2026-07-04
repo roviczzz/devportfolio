@@ -66,10 +66,10 @@ const Home = () => {
 
   useEffect(() => {
     if (!dataReady) return;
-    const fallback = setTimeout(() => setReady(true), 3000);
+    const fallback = setTimeout(() => setReady(true), 1500);
 
     requestAnimationFrame(() => {
-      const imgs = document.querySelectorAll<HTMLImageElement>('.landing-page img');
+      const imgs = document.querySelectorAll<HTMLImageElement>('.landing-page img:not([loading="lazy"])');
       if (imgs.length === 0) { setReady(true); clearTimeout(fallback); return; }
 
       let loaded = 0;
