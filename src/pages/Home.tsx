@@ -471,9 +471,10 @@ const Home = () => {
 
       {previewCert && previewCert.image_url && (
         <CertPreviewModal
-          imageUrl={previewCert.image_url}
+          imageUrl={getOptimizedUrl(previewCert.image_url, 1000, 800, 85, 'contain')}
           credentialUrl={previewCert.url}
           name={previewCert.name}
+          issuer={previewCert.issuer}
           onClose={() => setPreviewCert(null)}
         />
       )}
