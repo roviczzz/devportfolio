@@ -66,7 +66,7 @@ export default function AdminOverview() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faChartLine} style={{ color: '#ff2d55', marginRight: 8 }} /> Overview</h2>
+        <h2><FontAwesomeIcon icon={faChartLine} style={{ color: '#262126', marginRight: 8 }} /> Overview</h2>
         <div className="overview-pills">
           <span className="overview-pill">
             <FontAwesomeIcon icon={faClock} style={{ marginRight: 4, fontSize: '0.65rem' }} />

@@ -194,7 +194,7 @@ export default function AdminExperiences() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faSplotch} style={{color: "#ff2d55", marginRight: 8}} /> Experiences</h2>
+        <h2><FontAwesomeIcon icon={faSplotch} style={{color: "#262126", marginRight: 8}} /> Experiences</h2>
         <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); setForm(emptyForm); }}>+ Add</button>
       </div>
 

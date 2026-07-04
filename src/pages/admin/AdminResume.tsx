@@ -128,7 +128,7 @@ export default function AdminResume() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faFilePdf} style={{ color: '#ff2d55', marginRight: 8 }} /> Resume</h2>
+        <h2><FontAwesomeIcon icon={faFilePdf} style={{ color: '#262126', marginRight: 8 }} /> Resume</h2>
       </div>
 
 
@@ -141,7 +141,7 @@ export default function AdminResume() {
               {resume ? (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', padding: '0.75rem', background: 'rgba(120,120,128,0.06)', borderRadius: 8 }}>
-                    <FontAwesomeIcon icon={faFilePdf} style={{ fontSize: '1.5rem', color: '#ff2d55' }} />
+                    <FontAwesomeIcon icon={faFilePdf} style={{ fontSize: '1.5rem', color: '#262126' }} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{resume.url.split('/').pop()?.split('?')[0] || 'Resume'}</div>
                       <div style={{ fontSize: '0.75rem', color: '#86868b' }}>Last updated: {formatDate(resume.updated_at)}</div>

@@ -120,17 +120,17 @@ body {
 }
 
 .btn-primary {
-  background-color: #ff2d55;
+  background-color: #262126;
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background-color: #ff1a45;
+  background-color: #262126;
 }
 
 .btn-ghost {
   background-color: rgba(120, 120, 128, 0.12);
-  color: #ff2d55;
+  color: #262126;
 }
 
 .btn-ghost:hover {
@@ -324,7 +324,7 @@ body {
 }
 .dot.active {
   opacity: 1;
-  background: #ea4656;
+  background: #262126;
 }
 
 /* About */
@@ -429,10 +429,33 @@ body {
 .tech-item {
   font-size: 13px;
   font-weight: 500;
-  color: #ff2d55;
+  color: #262126;
   background-color: rgba(120, 120, 128, 0.12);
   padding: 5px 10px;
   border-radius: 5px;
+}
+
+.tech-category-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.tech-cat-inline-title {
+  width: 100px;
+  font-size: 13px;
+  font-weight: 590;
+  color: rgba(60, 60, 67, 0.6);
+  margin: 5px 0 0 0;
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.tech-list-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Footer */
@@ -468,6 +491,17 @@ body {
   .photo-widget img {
     object-fit: contain;
     background: #1e2025;
+  }
+
+  .tech-category-row {
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 21px;
+  }
+
+  .tech-cat-inline-title {
+    width: auto;
+    margin: 0;
   }
 }
 
@@ -593,7 +627,7 @@ body {
 
 .modal-tag {
   background: rgba(120, 120, 128, 0.12);
-  color: #ff2d55;
+  color: #262126;
   font-size: 13px;
   font-weight: 500;
   padding: 5px 10px;
@@ -636,7 +670,7 @@ body {
 }
 
 .modal-menu-back {
-  color: #ff2d55;
+  color: #262126;
 }
 
 .modal-scroll-hint {
@@ -819,8 +853,8 @@ body {
 }
 
 .wc-typing-tab.active {
-  color: #ea4656;
-  background: rgba(234, 70, 86, 0.12);
+  color: #262126;
+  background: rgba(38, 33, 38, 0.12);
 }
 
 .wc-typing-tab:hover {
@@ -845,12 +879,12 @@ body {
 }
 
 .char-correct {
-  color: #ea4656;
+  color: #262126;
 }
 
 .char-wrong {
-  color: #ea4656;
-  background: rgba(234, 70, 86, 0.2);
+  color: #262126;
+  background: rgba(38, 33, 38, 0.2);
   border-radius: 2px;
 }
 
@@ -885,7 +919,7 @@ body {
 
 .wc-typing-timer-fill {
   height: 100%;
-  background: #ea4656;
+  background: #262126;
   border-radius: 2px;
   transition: width 1s linear;
 }
@@ -902,7 +936,7 @@ body {
 .wc-typing-wpm {
   font-size: 40px;
   font-weight: 700;
-  color: #ea4656;
+  color: #262126;
 }
 
 .wc-typing-wpm-label {
@@ -1096,7 +1130,7 @@ body {
   padding: 10px 12px;
   border-radius: 8px;
   background: rgba(120, 120, 128, 0.06);
-  border: 1px solid rgba(255, 45, 85, 0.15);
+  border: 1px solid rgba(38, 33, 38, 0.15);
   transition: all 0.2s ease;
   text-decoration: none;
   text-align: left;
@@ -1106,9 +1140,9 @@ body {
 
 .cert-btn:hover {
   background: rgba(120, 120, 128, 0.14);
-  border-color: rgba(255, 45, 85, 0.3);
+  border-color: rgba(38, 33, 38, 0.3);
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(255, 45, 85, 0.08);
+  box-shadow: 0 2px 8px rgba(38, 33, 38, 0.08);
 }
 
 .cert-btn:active {
@@ -1145,7 +1179,7 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  color: #ff2d55;
+  color: #262126;
   opacity: 0.5;
   transition: all 0.2s ease;
   flex-shrink: 0;
@@ -1153,7 +1187,7 @@ body {
 
 .cert-preview-icon:hover {
   opacity: 1;
-  background: rgba(255, 45, 85, 0.1);
+  background: rgba(38, 33, 38, 0.1);
 }
 
 .cert-external-icon {
@@ -1163,6 +1197,6 @@ body {
 }
 
 .cert-btn:hover .cert-external-icon {
-  color: #ff2d55;
+  color: #262126;
 }
 

@@ -234,7 +234,7 @@ export default function AdminProjects() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faFolderOpen} style={{color: "#ff2d55", marginRight: 8}} /> Projects</h2>
+        <h2><FontAwesomeIcon icon={faFolderOpen} style={{color: "#262126", marginRight: 8}} /> Projects</h2>
         <button className="admin-btn admin-btn-primary" onClick={() => { resetForm(); setAdding(true); }}>+ Add</button>
       </div>
 
@@ -319,8 +319,8 @@ export default function AdminProjects() {
                     {item.desc && <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{item.desc}</p>}
                     {item.fullDesc && <p style={{ margin: '0.5rem 0 0', whiteSpace: 'pre-wrap', color: '#86868b' }}>{item.fullDesc}</p>}
                     <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
-                      {item.websiteUrl && <a href={item.websiteUrl} target="_blank" rel="noreferrer" style={{ color: '#ff2d55', fontSize: '0.8rem' }}>Website &rarr;</a>}
-                      {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#ff2d55', fontSize: '0.8rem' }}>Source Code &rarr;</a>}
+                      {item.websiteUrl && <a href={item.websiteUrl} target="_blank" rel="noreferrer" style={{ color: '#262126', fontSize: '0.8rem' }}>Website &rarr;</a>}
+                      {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#262126', fontSize: '0.8rem' }}>Source Code &rarr;</a>}
                     </div>
                     {item.images && item.images.length > 0 && (
                       <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>

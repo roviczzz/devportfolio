@@ -69,7 +69,7 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, onClos
               style={{
                 padding: '8px 20px',
                 borderRadius: 8,
-                background: '#ff2d55',
+                background: '#262126',
                 color: '#fff',
                 fontSize: '13px',
                 fontWeight: 600,

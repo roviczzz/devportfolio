@@ -37,7 +37,7 @@ export default function AdminAbout() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faCircleInfo} style={{color: "#ff2d55", marginRight: 8}} /> About</h2>
+        <h2><FontAwesomeIcon icon={faCircleInfo} style={{color: "#262126", marginRight: 8}} /> About</h2>
       </div>
 
       <FadeInUp>

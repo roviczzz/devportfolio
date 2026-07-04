@@ -222,7 +222,7 @@ export default function AdminCertificates() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faCertificate} style={{color: "#ff2d55", marginRight: 8}} /> Certificates</h2>
+        <h2><FontAwesomeIcon icon={faCertificate} style={{color: "#262126", marginRight: 8}} /> Certificates</h2>
         <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); setForm(emptyForm); }}>+ Add</button>
       </div>
 
@@ -307,7 +307,7 @@ export default function AdminCertificates() {
                 <div style={{ fontSize: '0.85rem', color: '#555', lineHeight: 1.5 }}>
                   {item.issuer && <p style={{ margin: 0 }}>Issuer: {item.issuer}</p>}
                   {item.date_issued && <p style={{ margin: '0.25rem 0 0' }}>Date: {new Date(item.date_issued + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}</p>}
-                  {item.url && <p style={{ margin: '0.25rem 0 0' }}><a href={item.url} target="_blank" rel="noreferrer" style={{ color: '#ff2d55' }}>Credential URL &rarr;</a></p>}
+                  {item.url && <p style={{ margin: '0.25rem 0 0' }}><a href={item.url} target="_blank" rel="noreferrer" style={{ color: '#262126' }}>Credential URL &rarr;</a></p>}
                 </div>
               )
             }

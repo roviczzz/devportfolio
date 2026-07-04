@@ -169,9 +169,9 @@ const Home = () => {
         const items = groupedTech[category.name] || [];
         if (items.length === 0) return null;
         return (
-          <div className="tech-category" key={category.id}>
-            <h3 className="tech-cat-title">{category.name}</h3>
-            <div className="tech-list">
+          <div className="tech-category-row" key={category.id}>
+            <h3 className="tech-cat-inline-title">{category.name}</h3>
+            <div className="tech-list-inline">
               {items.map((item) => (
                 <span className="tech-item" key={item.id}>{item.name}</span>
               ))}
@@ -180,9 +180,9 @@ const Home = () => {
         );
       })
     : Object.entries(groupedTech).map(([category, items]) => (
-        <div className="tech-category" key={category}>
-          <h3 className="tech-cat-title">{category}</h3>
-          <div className="tech-list">
+        <div className="tech-category-row" key={category}>
+          <h3 className="tech-cat-inline-title">{category}</h3>
+          <div className="tech-list-inline">
             {items.map((item) => (
               <span className="tech-item" key={item.id}>{item.name}</span>
             ))}
@@ -233,7 +233,7 @@ const Home = () => {
     </>
   );
 
-  const certificatesContent = certificates.length > 0 ? certificates.slice(0, 4).map((cert) => (
+  const certificatesContent = certificates.length > 0 ? certificates.slice(0, 3).map((cert) => (
     <SpringButton
       key={cert.id}
       href={cert.url || undefined}
@@ -357,27 +357,27 @@ const Home = () => {
           <h2 className="section-title">Tech Stack</h2>
           {techStackContent || (
             <>
-              <div className="tech-category">
-                <h3 className="tech-cat-title">Frontend</h3>
-                <div className="tech-list">
+              <div className="tech-category-row">
+                <h3 className="tech-cat-inline-title">Frontend</h3>
+                <div className="tech-list-inline">
                   <span className="tech-item">Javascript</span>
                   <span className="tech-item">Typescript</span>
                   <span className="tech-item">React</span>
                   <span className="tech-item">Tailwind CSS</span>
                 </div>
               </div>
-              <div className="tech-category">
-                <h3 className="tech-cat-title">Backend</h3>
-                <div className="tech-list">
+              <div className="tech-category-row">
+                <h3 className="tech-cat-inline-title">Backend</h3>
+                <div className="tech-list-inline">
                   <span className="tech-item">Node.js</span>
                   <span className="tech-item">PostgresSQL</span>
                   <span className="tech-item">MongoDB</span>
                   <span className="tech-item">Supabase</span>
                 </div>
               </div>
-              <div className="tech-category">
-                <h3 className="tech-cat-title">DevOps</h3>
-                <div className="tech-list">
+              <div className="tech-category-row">
+                <h3 className="tech-cat-inline-title">DevOps</h3>
+                <div className="tech-list-inline">
                   <span className="tech-item">DigitalOcean</span>
                   <span className="tech-item">AWS</span>
                   <span className="tech-item">Docker</span>
@@ -426,7 +426,7 @@ const Home = () => {
           <div className="list-group">
             <a href="mailto:rovic.rodriguez@proton.me" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src={`${STORAGE}socials/email.png`} alt="Email" className="item-image" />
+                <img src="/socials/email.svg" alt="Email" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Email</h3>
                   <p className="item-subtitle"></p>
@@ -435,7 +435,7 @@ const Home = () => {
             </a>
             <a href="https://github.com/roviczzz" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src={`${STORAGE}socials/github.png`} alt="Github" className="item-image" />
+                <img src="/socials/github.svg" alt="Github" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Github</h3>
                   <p className="item-subtitle">@roviczzz</p>
@@ -444,7 +444,7 @@ const Home = () => {
             </a>
             <a href="https://www.linkedin.com/in/rovicrodriguez/" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
               <div className="list-item-row">
-                <img src={`${STORAGE}socials/linkedin.png`} alt="LinkedIn" className="item-image" />
+                <img src="/socials/linkedin.svg" alt="LinkedIn" className="item-image" />
                 <div className="item-text-group">
                   <h3 className="item-title">Linkedin</h3>
                   <p className="item-subtitle">https://www.linkedin.com/in/rovicrodriguez/</p>

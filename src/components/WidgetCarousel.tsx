@@ -194,7 +194,7 @@ function TypingTest() {
         </div>
       <div className="wc-typing-words">
         {isRestarting ? (
-          <div style={{ color: '#ea4656', textAlign: 'center', margin: 'auto' }}>Press Enter to confirm restart</div>
+          <div style={{ color: '#262126', textAlign: 'center', margin: 'auto' }}>Press Enter to confirm restart</div>
         ) : (
           wordList.slice(currentIdx, currentIdx + 8).map((w, i) => (
             <span key={currentIdx + i} className={`wc-word ${i === 0 ? 'current' : ''}`}>

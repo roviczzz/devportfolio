@@ -359,7 +359,7 @@ export default function AdminWidgets() {
   return (
     <div>
       <div className="admin-page-header">
-        <h2><FontAwesomeIcon icon={faGripVertical} style={{color: "#ff2d55", marginRight: 8}} /> Widgets</h2>
+        <h2><FontAwesomeIcon icon={faGripVertical} style={{color: "#262126", marginRight: 8}} /> Widgets</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <button className="admin-btn admin-btn-sm" onClick={() => setShowPreview(!showPreview)}>
             <FontAwesomeIcon icon={faEye} style={{ marginRight: 4 }} /> Preview
