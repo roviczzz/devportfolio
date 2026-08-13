@@ -204,7 +204,7 @@ export default function AdminTechStack() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Icon</label>
-        <ImageUploader onUpload={(url) => setForm({ ...form, icon_url: url })} currentUrl={form.icon_url} />
+        <ImageUploader onUpload={(url) => setForm({ ...form, icon_url: url })} currentUrl={form.icon_url} aspect={1} />
       </div>
     </>
   );

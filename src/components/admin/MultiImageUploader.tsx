@@ -1,31 +1,47 @@
 import { useState, useRef } from 'react';
 import { supabase } from '../../utils/supabase';
 import { ImagePreviewModal } from './ImagePreviewModal';
+import { ImageCropModal } from './ImageCropModal';
 
 interface MultiImageUploaderProps {
   images: string[];
   onChange: (images: string[]) => void;
   folder?: string;
+  aspect?: number;
 }
 
-export default function MultiImageUploader({ images, onChange, folder = 'projects' }: MultiImageUploaderProps) {
+export default function MultiImageUploader({ images, onChange, folder = 'projects', aspect }: MultiImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState('');
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [cropImageSrc, setCropImageSrc] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const dragSourceRef = useRef<number | null>(null);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropImageSrc(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+    
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    setCropImageSrc('');
     setUploading(true);
-    const ext = file.name.split('.').pop();
-    const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+
+    const filePath = folder 
+      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg` 
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg`;
 
     const { error } = await supabase.storage
       .from('portfolio-assets')
-      .upload(filePath, file);
+      .upload(filePath, croppedBlob, { contentType: 'image/jpeg' });
 
     if (error) {
       console.error('Upload error:', error);
@@ -39,7 +55,6 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
 
     onChange([...images, publicUrl]);
     setUploading(false);
-    if (inputRef.current) inputRef.current.value = '';
   };
 
   const removeImage = (idx: number) => {
@@ -53,7 +68,7 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
           ref={inputRef}
           type="file"
           accept="image/*"
-          onChange={handleUpload}
+          onChange={handleFileSelect}
           disabled={uploading}
           className="admin-input"
           style={{ flex: 1, padding: '0.4rem' }}
@@ -98,42 +113,37 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
               <div style={{
                 position: 'absolute', top: 2, left: 2,
                 background: 'rgba(0,0,0,0.55)', color: '#fff',
-                borderRadius: 4, fontSize: '0.6rem', padding: '1px 5px',
-                lineHeight: '14px', pointerEvents: 'none',
-              }}>{i + 1}</div>
+                width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderRadius: '50%', fontSize: '0.7rem', fontWeight: 600,
+                pointerEvents: 'none',
+              }}>
+                {i + 1}
+              </div>
               <button
-                type="button"
-                onClick={() => removeImage(i)}
+                onClick={(e) => { e.stopPropagation(); removeImage(i); }}
                 style={{
-                  position: 'absolute',
-                  top: -6,
-                  right: -6,
-                  width: 18,
-                  height: 18,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: '#ff3b30',
-                  color: '#fff',
-                  fontSize: '0.7rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  lineHeight: 1,
+                  position: 'absolute', top: -6, right: -6,
+                  background: '#ea4656', color: '#fff', border: 'none',
+                  width: 20, height: 20, borderRadius: '50%',
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '12px', boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
                 }}
               >
-                &times;
+                ×
               </button>
             </div>
           ))}
         </div>
       )}
-      {images.length > 0 && (
-        <p style={{ fontSize: '0.7rem', color: '#8e8e93', marginTop: 4, marginBottom: 0 }}>
-          Drag thumbnails to reorder
-        </p>
-      )}
       {preview && <ImagePreviewModal src={preview} onClose={() => setPreview('')} />}
+      {cropImageSrc && (
+        <ImageCropModal 
+          imageSrc={cropImageSrc} 
+          onCropComplete={handleCropComplete} 
+          onCancel={() => setCropImageSrc('')} 
+          aspect={aspect}
+        />
+      )}
     </div>
   );
 }

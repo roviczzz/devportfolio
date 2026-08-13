@@ -397,6 +397,8 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
             className="wc-gallery-item"
             src={images[i]}
             alt=""
+            draggable={false}
+            onContextMenu={(e) => e.preventDefault()}
             style={{
               position: 'absolute',
               width: 'calc(33.333% - 2.66px)', // Accounts for 2 gaps of 4px across 3 items
