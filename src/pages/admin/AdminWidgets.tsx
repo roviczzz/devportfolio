@@ -177,6 +177,7 @@ export default function AdminWidgets() {
               images={images}
               onChange={(urls) => updateCfg('images', urls)}
               folder="desk"
+              aspect={1}
             />
           </div>
           <div style={{ marginBottom: '1rem' }}>
@@ -199,6 +200,7 @@ export default function AdminWidgets() {
               images={gallery}
               onChange={(urls) => updateCfg('gallery', urls)}
               folder="gallery"
+              aspect={2 / 3}
             />
           </div>
           <div style={{ marginBottom: '1rem' }}>
@@ -234,6 +236,7 @@ export default function AdminWidgets() {
               images={photos}
               onChange={(urls) => updateCfg('photos', urls)}
               folder="photo-self"
+              aspect={1}
             />
           </div>
           {photos.length > 0 && (

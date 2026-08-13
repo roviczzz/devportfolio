@@ -186,7 +186,7 @@ export default function AdminExperiences() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Image</label>
-        <ImageUploader onUpload={(url) => setForm({ ...form, image_url: url })} currentUrl={form.image_url} folder="experiences" />
+        <ImageUploader onUpload={(url) => setForm({ ...form, image_url: url })} currentUrl={form.image_url} folder="experiences" aspect={1} />
       </div>
     </>
   );

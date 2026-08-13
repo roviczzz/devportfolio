@@ -23,7 +23,7 @@ const Home = () => {
   const [cmdkSearch, setCmdkSearch] = useState('');
   const [cmdkPage, setCmdkPage] = useState<'root' | 'projects' | 'certs'>('root');
 
-  const [aboutText, setAboutText] = useState('');
+  const [aboutData, setAboutData] = useState<import('../utils/types').About | null>(null);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [techStack, setTechStack] = useState<TechStackItem[]>([]);
   const [techCategories, setTechCategories] = useState<TechCategory[]>([]);
@@ -37,8 +37,8 @@ const Home = () => {
 
   useEffect(() => {
     Promise.all([
-      supabase.from('about').select('content').limit(1).then(({ data }) => {
-        if (data && data.length > 0) setAboutText(data[0].content);
+      supabase.from('about').select('*').limit(1).then(({ data }) => {
+        if (data && data.length > 0) setAboutData(data[0] as import('../utils/types').About);
       }),
       supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
         if (data) setExperiences(data as Experience[]);
@@ -315,12 +315,12 @@ const Home = () => {
         <div className="top-left">
           <section className="hero-section">
             <div className="hero-profile-container">
-              <img src={`${STORAGE}profile/photo-1.webp`} alt="Rovic Rodriguez" className="hero-profile-pic" loading="eager" decoding="async" />
+              <img src={aboutData?.avatar_url ? getOptimizedUrl(aboutData.avatar_url, 280, 280) : `${STORAGE}profile/photo-1.webp`} alt="Rovic Rodriguez" className="hero-profile-pic" loading="eager" decoding="async" />
             </div>
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
-              <p className="hero-location"><MapPin size={14} /> Cavite, Philippines</p>
-              <h2 className="hero-subtitle">Software Developer, DevOps & AI </h2>
+              <p className="hero-location"><MapPin size={14} /> {aboutData?.location || 'Cavite, Philippines'}</p>
+              <h2 className="hero-subtitle">{aboutData?.short_description || 'Software Developer, DevOps & AI '}</h2>
               <div className="hero-btn-group">
                 <SpringButton href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
                   Contact Me
@@ -334,7 +334,7 @@ const Home = () => {
 
           <section className="about-section">
             <h2 className="section-title">About</h2>
-            <p className="about-text">{aboutText}</p>
+            <p className="about-text">{aboutData?.content}</p>
           </section>
         </div>
 

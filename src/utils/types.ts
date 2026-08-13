@@ -44,6 +44,9 @@ export interface Resume {
 export interface About {
   id: string;
   content: string;
+  avatar_url?: string | null;
+  location?: string | null;
+  short_description?: string | null;
   updated_at: string;
 }
 
