@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '../../utils/supabase';
 import type { Resume } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 
 const STORAGE_BUCKET = 'portfolio-assets';
 const RESUME_FOLDER = 'resume';
@@ -16,24 +16,37 @@ export default function AdminResume() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    loadResume();
+  const fetchResume = useCallback(async () => {
+    const { data, error } = await supabase.from(TABLE).select('*').limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as Resume | null);
   }, []);
 
-  const loadResume = async () => {
+  useEffect(() => {
+    let cancelled = false;
+    fetchResume()
+      .then((data) => {
+        if (!cancelled && data) setResume(data);
+      })
+      .catch((err) => {
+        if (!cancelled) showToast(err instanceof Error ? 'Failed to load resume: ' + err.message : 'Failed to load resume', 'error');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [fetchResume, showToast]);
+
+  const loadResume = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.from(TABLE).select('*').limit(1).maybeSingle();
-      if (error) {
-        showToast('Failed to load resume: ' + error.message, 'error');
-      } else if (data) {
-        setResume(data as Resume);
-      }
+      const data = await fetchResume();
+      if (data) setResume(data);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to load resume', 'error');
     }
     setLoading(false);
-  };
+  }, [fetchResume, showToast]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -93,6 +106,7 @@ export default function AdminResume() {
         }
       }
 
+      setLoading(true);
       await loadResume();
       showToast('Resume uploaded successfully.', 'success');
     } catch (err) {

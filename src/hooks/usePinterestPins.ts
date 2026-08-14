@@ -23,7 +23,7 @@ export const usePinterestPins = (): UsePinterestPinsResult => {
       // Check if Pinterest API is configured
       if (!pinterestConfig.accessToken) {
         console.info('Pinterest API not configured. Using fallback images.');
-        useFallbackImages();
+        applyFallbackImages();
         return;
       }
 
@@ -53,13 +53,13 @@ export const usePinterestPins = (): UsePinterestPinsResult => {
       } catch (err) {
         console.error('Pinterest API error:', err);
         setError(err instanceof Error ? err.message : 'Failed to fetch Pinterest pins');
-        useFallbackImages();
+        applyFallbackImages();
       } finally {
         setLoading(false);
       }
     };
 
-    const useFallbackImages = () => {
+    const applyFallbackImages = () => {
       const fallbackPins: PinterestPin[] = pinterestConfig.fallbackImages.map((url, index) => ({
         id: `fallback-${index}`,
         imageUrl: url,

@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import type { About } from '../../utils/types';
 import { FadeInUp } from '../../components/admin/Animations';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import ImageUploader from '../../components/admin/ImageUploader';
 
 export default function AdminAbout() {

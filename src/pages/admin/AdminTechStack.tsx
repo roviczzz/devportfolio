@@ -3,15 +3,22 @@ import { useSpring, animated } from '@react-spring/web';
 import { supabase } from '../../utils/supabase';
 import ImageUploader from '../../components/admin/ImageUploader';
 import type { TechStackItem, TechCategory } from '../../utils/types';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCode, faGripVertical, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCode, faGripVertical, faTrash, faPen } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 
 const emptyForm = { name: '', category: '', icon_url: '' };
+
+const normalizeCategoryName = (name: string) => name.trim().toLowerCase();
+
+const findCategoryByName = (categories: TechCategory[], name: string, excludeName?: string) =>
+  categories.find(
+    (c) => c.name !== excludeName && normalizeCategoryName(c.name) === normalizeCategoryName(name),
+  );
 
 export default function AdminTechStack() {
   const { showToast } = useToast();
@@ -26,6 +33,8 @@ export default function AdminTechStack() {
   const [collapsedCats, setCollapsedCats] = useState<string[]>([]);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [categoryDraft, setCategoryDraft] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
 
   const endDrag = () => {
@@ -38,6 +47,18 @@ export default function AdminTechStack() {
     window.addEventListener('dragend', endDrag);
     return () => window.removeEventListener('dragend', endDrag);
   }, []);
+
+  useEffect(() => {
+    if (!editingCategory) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEditingCategory(null);
+        setCategoryDraft('');
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [editingCategory]);
 
   const handleContainerDrop = async (e: React.DragEvent) => {
     e.preventDefault();
@@ -176,6 +197,45 @@ export default function AdminTechStack() {
     }
   };
 
+  const startRename = (catName: string) => {
+    setCategoryDraft(catName);
+    setEditingCategory(catName);
+  };
+
+  const cancelRename = () => {
+    setEditingCategory(null);
+    setCategoryDraft('');
+  };
+
+  const handleRenameCategory = async (catName: string) => {
+    const newName = categoryDraft.trim();
+    const catObj = categories.find((c) => c.name === catName);
+    if (!newName) {
+      showToast('Category name cannot be empty', 'error');
+      return;
+    }
+    if (!catObj) {
+      showToast('Category not found', 'error');
+      cancelRename();
+      return;
+    }
+    if (findCategoryByName(categories, newName, catName)) {
+      showToast('A category with this name already exists', 'error');
+      return;
+    }
+    try {
+      await supabase.from('tech_categories').update({ name: newName }).eq('id', catObj.id);
+      await supabase.from('tech_stack').update({ category: newName }).eq('category', catName);
+      cancelRename();
+      showToast('Category renamed', 'success');
+      reloadItems();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Rename failed', 'error');
+      cancelRename();
+      reloadItems();
+    }
+  };
+
   const grouped = items.reduce<Record<string, TechStackItem[]>>((acc, item) => {
     const cat = item.category || 'Uncategorized';
     if (!acc[cat]) acc[cat] = [];
@@ -254,6 +314,12 @@ export default function AdminTechStack() {
               setCollapsedCats(finalCategories.filter(c => c !== catName));
             }}
             onDeleteCategory={isDraggable ? () => setDeletingCategory(catName) : undefined}
+            editingCategory={editingCategory}
+            categoryDraft={categoryDraft}
+            onStartRename={startRename}
+            onDraftChange={setCategoryDraft}
+            onRenameSubmit={() => handleRenameCategory(catName)}
+            onRenameCancel={cancelRename}
             handleEdit={handleEdit}
             handleDeleteClick={(item) => setDeleting(item)}
             handleSave={handleSave}
@@ -322,6 +388,12 @@ function CategoryGroup({
   formRef,
   onDragStarted,
   onDeleteCategory,
+  editingCategory,
+  categoryDraft,
+  onStartRename,
+  onDraftChange,
+  onRenameSubmit,
+  onRenameCancel,
   handleEdit,
   handleDeleteClick,
   handleSave,
@@ -339,6 +411,12 @@ function CategoryGroup({
   formRef: React.RefObject<HTMLFormElement | null>;
   onDragStarted: () => void;
   onDeleteCategory?: () => void;
+  editingCategory: string | null;
+  categoryDraft: string;
+  onStartRename: (catName: string) => void;
+  onDraftChange: (value: string) => void;
+  onRenameSubmit: () => void;
+  onRenameCancel: () => void;
   handleEdit: (item: TechStackItem) => void;
   handleDeleteClick: (item: TechStackItem) => void;
   handleSave: (e: React.FormEvent) => Promise<void>;
@@ -347,6 +425,8 @@ function CategoryGroup({
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState(0);
+
+  const isEditing = editingCategory === catName;
 
   useEffect(() => {
     if (contentRef.current) {
@@ -383,7 +463,7 @@ function CategoryGroup({
         ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
         ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
       }}
-      draggable={isDraggable}
+      draggable={isDraggable && !isEditing}
       onDragStart={(e) => {
         if (!isDraggable) return e.preventDefault();
         e.dataTransfer.setData('text/plain', String(catIdx));
@@ -393,20 +473,48 @@ function CategoryGroup({
       onDragOver={(e) => e.preventDefault()}
     >
       <h3 className="admin-category-header" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        {isDraggable && (
+        {isDraggable && !isEditing && (
           <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '1rem' }} title="Drag to reorder">
             <FontAwesomeIcon icon={faGripVertical} />
           </span>
         )}
-        {catName}
-        {isDraggable && (
-          <span
-            style={{ cursor: 'pointer', color: '#ff3b30', fontSize: '0.8rem', marginLeft: 'auto', opacity: 0.6 }}
-            title="Delete category"
-            onClick={(e) => { e.stopPropagation(); onDeleteCategory?.(); }}
+        {isEditing ? (
+          <form
+            style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, margin: 0 }}
+            onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); onRenameSubmit(); }}
           >
-            <FontAwesomeIcon icon={faTrash} />
-          </span>
+            <input
+              className="admin-input"
+              value={categoryDraft}
+              onChange={(e) => onDraftChange(e.target.value)}
+              autoFocus
+              placeholder="Category name"
+            />
+            <button type="submit" className="admin-btn admin-btn-sm admin-btn-primary">Save</button>
+            <button type="button" className="admin-btn admin-btn-sm" onClick={(e) => { e.stopPropagation(); onRenameCancel(); }}>Cancel</button>
+          </form>
+        ) : (
+          <>
+            {catName}
+            {isDraggable && (
+              <span
+                style={{ cursor: 'pointer', color: '#007aff', fontSize: '0.8rem', opacity: 0.6 }}
+                title="Rename category"
+                onClick={(e) => { e.stopPropagation(); onStartRename(catName); }}
+              >
+                <FontAwesomeIcon icon={faPen} />
+              </span>
+            )}
+            {isDraggable && (
+              <span
+                style={{ cursor: 'pointer', color: '#ff3b30', fontSize: '0.8rem', marginLeft: 'auto', opacity: 0.6 }}
+                title="Delete category"
+                onClick={(e) => { e.stopPropagation(); onDeleteCategory?.(); }}
+              >
+                <FontAwesomeIcon icon={faTrash} />
+              </span>
+            )}
+          </>
         )}
       </h3>
       <animated.div style={{ overflow: 'hidden', ...springProps }}>

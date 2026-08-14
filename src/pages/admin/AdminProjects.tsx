@@ -9,7 +9,7 @@ import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 
 export default function AdminProjects() {
   const { showToast } = useToast();

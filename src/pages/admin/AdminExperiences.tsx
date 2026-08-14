@@ -8,7 +8,7 @@ import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 
 const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '', image_url: '' };
 
@@ -116,8 +116,8 @@ export default function AdminExperiences() {
       setEditingId(null);
       setForm(emptyForm);
       reloadItems();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
   };
 
@@ -140,8 +140,8 @@ export default function AdminExperiences() {
       showToast('Experience deleted', 'success');
       setDeleting(null);
       reloadItems();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
     }
   };
 

@@ -1,21 +1,6 @@
-import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
+import { useState, useCallback, useRef, type ReactNode } from 'react';
 import { useSpring, animated } from '@react-spring/web';
-
-type ToastType = 'success' | 'error' | 'info';
-
-interface Toast {
-  id: number;
-  message: string;
-  type: ToastType;
-}
-
-interface ToastContextValue {
-  showToast: (message: string, type?: ToastType) => void;
-}
-
-const ToastContext = createContext<ToastContextValue>({ showToast: () => {} });
-
-export const useToast = () => useContext(ToastContext);
+import { ToastContext, type Toast, type ToastType } from '../../hooks/useToast';
 
 const ICONS: Record<ToastType, string> = {
   success: '✓',

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useToast } from '../../components/admin/ToastContext';
+import { useToast } from '../../hooks/useToast';
 import { supabase } from '../../utils/supabase';
 import type { Widget } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

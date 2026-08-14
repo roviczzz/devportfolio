@@ -248,34 +248,36 @@ function TypingTest() {
 // ─── SLIDING PUZZLE ───
 import { RefreshCw, Image as ImageIcon } from 'lucide-react';
 
+function isSolvable(arr: number[]) {
+  let inv = 0;
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i + 1; j < arr.length; j++) {
+      if (arr[i] && arr[j] && arr[i] > arr[j]) inv++;
+    }
+  }
+  return inv % 2 === 0;
+}
+
+function makeInitialTiles() {
+  let arr: number[];
+  do {
+    arr = [1, 2, 3, 4, 5, 6, 7, 8, 0].sort(() => Math.random() - 0.5);
+  } while (!isSolvable(arr) || arr.join('') === '123456780');
+  return arr;
+}
+
 function SlidingPuzzle({ images }: { images: string[] }) {
-  const [tiles, setTiles] = useState<number[]>([]);
+  const [tiles, setTiles] = useState<number[]>(() => makeInitialTiles());
   const [moves, setMoves] = useState(0);
   const [won, setWon] = useState(false);
   const [imgIdx, setImgIdx] = useState(0);
   const currentImage = getOptimizedUrl(images[imgIdx], 320, 320);
 
-  const isSolvable = (arr: number[]) => {
-    let inv = 0;
-    for (let i = 0; i < arr.length; i++) {
-      for (let j = i + 1; j < arr.length; j++) {
-        if (arr[i] && arr[j] && arr[i] > arr[j]) inv++;
-      }
-    }
-    return inv % 2 === 0;
-  };
-
   const shuffle = useCallback(() => {
-    let arr: number[];
-    do {
-      arr = [1, 2, 3, 4, 5, 6, 7, 8, 0].sort(() => Math.random() - 0.5);
-    } while (!isSolvable(arr) || arr.join('') === '123456780');
-    setTiles(arr);
+    setTiles(makeInitialTiles());
     setMoves(0);
     setWon(false);
   }, []);
-
-  useEffect(() => { shuffle(); }, [shuffle]);
 
   const clickTile = (idx: number) => {
     if (won) return;
