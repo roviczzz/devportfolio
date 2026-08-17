@@ -47,6 +47,7 @@ export interface About {
   avatar_url?: string | null;
   location?: string | null;
   short_description?: string | null;
+  page_title?: string | null;
   updated_at: string;
 }
 

@@ -13,6 +13,7 @@ export default function AdminAbout() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [location, setLocation] = useState('');
   const [shortDescription, setShortDescription] = useState('');
+  const [pageTitle, setPageTitle] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export default function AdminAbout() {
         setAvatarUrl(aboutData.avatar_url || '');
         setLocation(aboutData.location || '');
         setShortDescription(aboutData.short_description || '');
+        setPageTitle(aboutData.page_title || '');
       }
     });
   }, []);
@@ -35,6 +37,7 @@ export default function AdminAbout() {
         avatar_url: avatarUrl,
         location,
         short_description: shortDescription,
+        page_title: pageTitle,
         updated_at: new Date().toISOString()
       };
       
@@ -92,7 +95,16 @@ export default function AdminAbout() {
                     className="admin-input"
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
-                    placeholder="e.g. Software Developer, DevOps & AI"
+                  />
+                </div>
+
+                <div style={{ marginBottom: '1rem' }}>
+                  <label className="admin-label">Page Title</label>
+                  <input
+                    type="text"
+                    className="admin-input"
+                    value={pageTitle}
+                    onChange={(e) => setPageTitle(e.target.value)}
                   />
                 </div>
               </div>

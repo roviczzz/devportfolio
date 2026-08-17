@@ -161,8 +161,13 @@ const Home = () => {
       window.history.replaceState(null, '', window.location.pathname);
     }
     window.scrollTo(0, 0);
-    document.title = 'Rovic Rodriguez — Software Developer';
   }, []);
+
+  useEffect(() => {
+    if (aboutData?.page_title) {
+      document.title = aboutData.page_title;
+    }
+  }, [aboutData?.page_title]);
 
   const techStackContent = techCategories.length > 0
     ? techCategories.map((category) => {
@@ -319,8 +324,8 @@ const Home = () => {
             </div>
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
-              <p className="hero-location"><MapPin size={14} /> {aboutData?.location || 'Cavite, Philippines'}</p>
-              <h2 className="hero-subtitle">{aboutData?.short_description || 'Software Developer, DevOps & AI '}</h2>
+              <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
+              <h2 className="hero-subtitle">{aboutData?.short_description}</h2>
               <div className="hero-btn-group">
                 <SpringButton href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
                   Contact Me
