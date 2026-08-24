@@ -35,12 +35,12 @@ export default function ImageUploader({ onUpload, currentUrl, folder = '', aspec
     setUploading(true);
 
     const filePath = folder 
-      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg` 
-      : `${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg`;
+      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.webp` 
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}.webp`;
 
     const { error } = await supabase.storage
       .from('portfolio-assets')
-      .upload(filePath, croppedBlob, { contentType: 'image/jpeg' });
+      .upload(filePath, croppedBlob, { contentType: 'image/webp' });
 
     if (error) {
       console.error('Upload error:', error);

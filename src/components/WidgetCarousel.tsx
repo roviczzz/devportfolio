@@ -39,6 +39,7 @@ const GALLERY_IMAGES = [
 
 interface WidgetCarouselProps {
   galleryImages?: string[];
+  slides?: string[];
 }
 
 // ─── TYPING TEST ───
@@ -419,16 +420,27 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
 }
 
 // ─── CAROUSEL ───
-export default function WidgetCarousel({ galleryImages }: WidgetCarouselProps) {
+export default function WidgetCarousel({ galleryImages, slides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'] }: WidgetCarouselProps) {
   const images = galleryImages?.length ? galleryImages : GALLERY_IMAGES;
+  
+  // Filter the slides to maintain order and only include valid ones
+  const allSlides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
+  const activeSlides = allSlides.filter(s => slides.includes(s));
+  // If nothing is selected, default to the first one so it's not empty, or just use the filtered ones.
+  const displaySlides = activeSlides.length > 0 ? activeSlides : ['typing-test'];
+  
   const [active, setActive] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [{ x }, api] = useSpring(() => ({ x: 0 }));
 
   useEffect(() => {
+    // Make sure active isn't out of bounds if slides prop changed
+    if (active >= displaySlides.length) {
+      setActive(0);
+    }
     api.start({ x: -active * 100 });
-  }, [active, api]);
+  }, [active, api, displaySlides.length]);
 
   const bind = useDrag(({ active: isDragging, movement: [mx], velocity: [vx], distance: [distX] }) => {
     const width = containerRef.current?.offsetWidth || 280;
@@ -441,7 +453,7 @@ export default function WidgetCarousel({ galleryImages }: WidgetCarouselProps) {
       
       let nextActive = active + pages;
       if (nextActive < 0) nextActive = 0;
-      if (nextActive > 2) nextActive = 2;
+      if (nextActive > displaySlides.length - 1) nextActive = displaySlides.length - 1;
       
       setActive(nextActive);
       api.start({ x: -nextActive * 100, immediate: false });
@@ -465,17 +477,21 @@ export default function WidgetCarousel({ galleryImages }: WidgetCarouselProps) {
       }}
     >
       <animated.div className="wc-track" style={{ transform: x.to(val => `translateX(${val}%)`) }}>
-        <div className="wc-slide"><TypingTest /></div>
-        <div className="wc-slide"><SlidingPuzzle images={images} /></div>
-        <div className="wc-slide"><ShuffleGallery images={images} /></div>
+        {displaySlides.map((slide) => (
+          <div className="wc-slide" key={slide}>
+            {slide === 'typing-test' && <TypingTest />}
+            {slide === 'sliding-puzzle' && <SlidingPuzzle images={images} />}
+            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} />}
+          </div>
+        ))}
       </animated.div>
       <div className="page-control wc-dots">
-        {[0, 1, 2].map(i => (
+        {displaySlides.map((_, i) => (
           <div
             key={i}
             className={`dot ${active === i ? 'active' : ''}`}
             onClick={() => setActive(i)}
-            style={{ cursor: 'pointer' }}
+            style={{ cursor: 'pointer', display: displaySlides.length > 1 ? 'block' : 'none' }}
           />
         ))}
       </div>

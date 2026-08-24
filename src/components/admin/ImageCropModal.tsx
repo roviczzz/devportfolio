@@ -6,14 +6,17 @@ interface ImageCropModalProps {
   imageSrc: string;
   onCropComplete: (croppedBlob: Blob) => void;
   onCancel: () => void;
-  aspect?: number; // Kept for backwards compatibility but ignored since we strictly want 1:1 format
+  aspect?: number; // Aspect ratio (e.g., 16/9, 1). Defaults to 1.
 }
 
-export function ImageCropModal({ imageSrc, onCropComplete, onCancel }: ImageCropModalProps) {
+export function ImageCropModal({ imageSrc, onCropComplete, onCancel, aspect = 1 }: ImageCropModalProps) {
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const editorRef = useRef<ElementRef<typeof AvatarEditor>>(null);
+
+  const cropWidth = 250;
+  const cropHeight = Math.round(cropWidth / aspect);
 
   const handleConfirm = async () => {
     if (!editorRef.current) return;
@@ -29,7 +32,7 @@ export function ImageCropModal({ imageSrc, onCropComplete, onCancel }: ImageCrop
           console.error("Failed to extract blob from canvas");
         }
         setIsProcessing(false);
-      }, 'image/jpeg', 0.95);
+      }, 'image/webp', 0.95);
       
     } catch (e) {
       console.error(e);
@@ -51,8 +54,8 @@ export function ImageCropModal({ imageSrc, onCropComplete, onCancel }: ImageCrop
         <AvatarEditor
           ref={editorRef}
           image={imageSrc}
-          width={250}
-          height={250}
+          width={cropWidth}
+          height={cropHeight}
           border={50}
           color={[0, 0, 0, 0.6]} // RGBA
           scale={zoom}
@@ -65,7 +68,7 @@ export function ImageCropModal({ imageSrc, onCropComplete, onCancel }: ImageCrop
           <label style={{ color: '#fff', fontSize: '0.9rem', width: 60 }}>Zoom</label>
           <input 
             type="range" 
-            min={1} max={3} step={0.1} 
+            min={0.5} max={3} step={0.5} 
             value={zoom} 
             onChange={(e) => setZoom(Number(e.target.value))}
             style={{ flex: 1 }}

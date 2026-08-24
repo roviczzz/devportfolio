@@ -8,13 +8,15 @@ interface MultiImageUploaderProps {
   onChange: (images: string[]) => void;
   folder?: string;
   aspect?: number;
+  disableCrop?: boolean;
 }
 
-export default function MultiImageUploader({ images, onChange, folder = 'projects', aspect }: MultiImageUploaderProps) {
+export default function MultiImageUploader({ images, onChange, folder = 'projects', aspect, disableCrop = false }: MultiImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState('');
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const [cropImageSrc, setCropImageSrc] = useState('');
+  const rawFileRef = useRef<File | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragSourceRef = useRef<number | null>(null);
 
@@ -22,13 +24,43 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setCropImageSrc(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    if (disableCrop) {
+      rawFileRef.current = file;
+      handleRawUpload(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setCropImageSrc(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
     
     if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const handleRawUpload = async (file: File) => {
+    setUploading(true);
+    const ext = file.name.split('.').pop() || 'webp';
+    const filePath = folder
+      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from('portfolio-assets')
+      .upload(filePath, file, { contentType: file.type });
+
+    if (error) {
+      console.error('Upload error:', error);
+      setUploading(false);
+      return;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('portfolio-assets')
+      .getPublicUrl(filePath);
+
+    onChange([...images, publicUrl]);
+    setUploading(false);
   };
 
   const handleCropComplete = async (croppedBlob: Blob) => {
@@ -36,12 +68,12 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
     setUploading(true);
 
     const filePath = folder 
-      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg` 
-      : `${Date.now()}_${Math.random().toString(36).slice(2)}.jpeg`;
+      ? `${folder}/${Date.now()}_${Math.random().toString(36).slice(2)}.webp` 
+      : `${Date.now()}_${Math.random().toString(36).slice(2)}.webp`;
 
     const { error } = await supabase.storage
       .from('portfolio-assets')
-      .upload(filePath, croppedBlob, { contentType: 'image/jpeg' });
+      .upload(filePath, croppedBlob, { contentType: 'image/webp' });
 
     if (error) {
       console.error('Upload error:', error);

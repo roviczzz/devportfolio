@@ -521,7 +521,7 @@ export default function AdminWidgets() {
               <div className="widget-wrapper" key={w.id}>
                 <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
                   {w.type === 'desk' && <DeskCarousel />}
-                  {w.type === 'interactives' && <WidgetCarousel />}
+                  {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} slides={w.config?.slides as string[]} />}
                   {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
                 </div>
                 <p className="widget-label">{w.name}</p>

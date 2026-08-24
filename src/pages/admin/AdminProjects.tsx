@@ -198,7 +198,7 @@ export default function AdminProjects() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Images</label>
-        <MultiImageUploader images={images} onChange={setImages} aspect={16 / 9} />
+        <MultiImageUploader images={images} onChange={setImages} disableCrop />
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         {!showWebsite ? (
