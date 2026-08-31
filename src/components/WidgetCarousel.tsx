@@ -54,6 +54,7 @@ function TypingTest() {
   const [wordList, setWordList] = useState<string[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [input, setInput] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
   const [correct, setCorrect] = useState(0);
   const [incorrect, setIncorrect] = useState(0);
   const [totalChars, setTotalChars] = useState(0);
@@ -76,6 +77,7 @@ function TypingTest() {
     setIsRestarting(false);
     setCurrentIdx(0);
     setInput('');
+    setHistory([]);
     setCorrect(0);
     setIncorrect(0);
     setTotalChars(0);
@@ -127,8 +129,16 @@ function TypingTest() {
         setIncorrect(c => c + 1);
       }
       setTotalChars(c => c + wordList[currentIdx].length);
-      setCurrentIdx(i => i + 1);
-      setInput('');
+      setHistory(h => [...h, typed]);
+      
+      if (currentIdx >= wordList.length - 1) {
+        setFinished(true);
+        setStarted(false);
+        if (timerRef.current) clearInterval(timerRef.current);
+      } else {
+        setCurrentIdx(i => i + 1);
+        setInput('');
+      }
     } else {
       setInput(val);
     }
@@ -195,20 +205,45 @@ function TypingTest() {
         </div>
       <div className="wc-typing-words">
         {isRestarting ? (
-          <div style={{ color: '#262126', textAlign: 'center', margin: 'auto' }}>Press Enter to confirm restart</div>
+          <div style={{ color: '#dcd7ba', textAlign: 'center', margin: 'auto' }}>Press Enter to confirm restart</div>
         ) : (
-          wordList.slice(currentIdx, currentIdx + 8).map((w, i) => (
-            <span key={currentIdx + i} className={`wc-word ${i === 0 ? 'current' : ''}`}>
-              {i === 0 ? w.split('').map((ch, ci) => {
-                let cls = '';
-                if (ci < input.length) {
-                  cls = input[ci] === ch ? 'char-correct' : 'char-wrong';
-                }
-                return <span key={ci} className={cls}>{ch}</span>;
-              }) : w}
-              {' '}
-            </span>
-          ))
+          (() => {
+            const startIndex = Math.max(0, currentIdx - 3);
+            const endIndex = startIndex + 8;
+            return wordList.slice(startIndex, endIndex).map((w, i) => {
+              const actualIdx = startIndex + i;
+              const isCurrent = actualIdx === currentIdx;
+              const isCompleted = actualIdx < currentIdx;
+              
+              let wordClass = `wc-word ${isCurrent ? 'current' : ''}`;
+              let content: React.ReactNode;
+
+              if (isCompleted) {
+                const wasCorrect = history[actualIdx] === w;
+                wordClass += wasCorrect ? ' completed-correct' : ' completed-wrong';
+                content = w;
+              } else if (isCurrent && w) {
+                content = w.split('').map((ch, ci) => {
+                  let cls = '';
+                  if (ci < input.length) {
+                    cls = input[ci] === ch ? 'char-correct' : 'char-wrong';
+                  } else if (ci === input.length) {
+                    cls = 'char-next';
+                  }
+                  return <span key={ci} className={cls}>{ch === ' ' ? '\u00A0' : ch}</span>;
+                });
+              } else {
+                content = w || '';
+              }
+
+              return (
+                <span key={actualIdx} className={wordClass}>
+                  {content}
+                  {' '}
+                </span>
+              );
+            });
+          })()
         )}
       </div>
       <input
@@ -436,10 +471,9 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
 
   useEffect(() => {
     // Make sure active isn't out of bounds if slides prop changed
-    if (active >= displaySlides.length) {
-      setActive(0);
-    }
-    api.start({ x: -active * 100 });
+    const clampedActive = active >= displaySlides.length ? 0 : active;
+    if (clampedActive !== active) setActive(0);
+    api.start({ x: -clampedActive * 100 });
   }, [active, api, displaySlides.length]);
 
   const bind = useDrag(({ active: isDragging, movement: [mx], velocity: [vx], distance: [distX] }) => {
@@ -458,8 +492,10 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
       setActive(nextActive);
       api.start({ x: -nextActive * 100, immediate: false });
     } else {
+      const rawX = -active * 100 + (mx / width) * 100;
+      const clampedX = Math.max(-(displaySlides.length - 1) * 100, Math.min(0, rawX));
       api.start({
-        x: -active * 100 + (mx / width) * 100,
+        x: clampedX,
         immediate: true,
       });
     }
@@ -485,7 +521,7 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
           </div>
         ))}
       </animated.div>
-      <div className="page-control wc-dots">
+      <div className="page-control wc-dots" style={{ display: displaySlides.length > 1 ? 'block' : 'none' }}>
         {displaySlides.map((_, i) => (
           <div
             key={i}

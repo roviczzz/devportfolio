@@ -12,6 +12,24 @@ import { useToast } from '../../hooks/useToast';
 
 const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '', image_url: '' };
 
+const months = [
+  { label: 'January', val: '01' },
+  { label: 'February', val: '02' },
+  { label: 'March', val: '03' },
+  { label: 'April', val: '04' },
+  { label: 'May', val: '05' },
+  { label: 'June', val: '06' },
+  { label: 'July', val: '07' },
+  { label: 'August', val: '08' },
+  { label: 'September', val: '09' },
+  { label: 'October', val: '10' },
+  { label: 'November', val: '11' },
+  { label: 'December', val: '12' },
+];
+
+const currentYear = new Date().getFullYear();
+const years = Array.from({ length: 80 }, (_, i) => String(currentYear - 40 + i));
+
 export default function AdminExperiences() {
   const [items, setItems] = useState<Experience[]>([]);
   const [loading, setLoading] = useState(true);
@@ -150,6 +168,21 @@ export default function AdminExperiences() {
     setForm(emptyForm);
   };
 
+  const startYear = form.start_date ? form.start_date.split('-')[0] : '';
+  const startMonth = form.start_date ? form.start_date.split('-')[1] : '';
+  const endYear = form.end_date ? form.end_date.split('-')[0] : '';
+  const endMonth = form.end_date ? form.end_date.split('-')[1] : '';
+
+  const handleStartDateChange = (m: string, y: string) => {
+    if (!m && !y) setForm({ ...form, start_date: '' });
+    else setForm({ ...form, start_date: `${y || String(currentYear)}-${m || '01'}-01` });
+  };
+
+  const handleEndDateChange = (m: string, y: string) => {
+    if (!m && !y) setForm({ ...form, end_date: '' });
+    else setForm({ ...form, end_date: `${y || String(currentYear)}-${m || '01'}-01` });
+  };
+
   const formFields = (
     <>
       <div style={{ marginBottom: '1rem' }}>
@@ -160,24 +193,54 @@ export default function AdminExperiences() {
         <label className="admin-label">Company</label>
         <input className="admin-input" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
       </div>
+      
       <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
         <div style={{ flex: 1 }}>
-          <label className="admin-label">Start Year</label>
-          <input className="admin-input" type="number" min="1900" max="2099" placeholder="e.g. 2024"
-            value={form.start_date ? form.start_date.slice(0, 4) : ''}
-            onChange={(e) => {
-              const year = e.target.value.slice(0, 4);
-              setForm({ ...form, start_date: year ? `${year}-01-01` : '' });
-            }} />
+          <label className="admin-label">Start Date</label>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <select
+              value={startMonth}
+              onChange={(e) => handleStartDateChange(e.target.value, startYear)}
+              className="admin-input"
+              style={{ flex: 1, padding: '0.4rem', cursor: 'pointer' }}
+            >
+              <option value="">Month</option>
+              {months.map(m => <option key={m.val} value={m.val}>{m.label}</option>)}
+            </select>
+            <select
+              value={startYear}
+              onChange={(e) => handleStartDateChange(startMonth, e.target.value)}
+              className="admin-input"
+              style={{ flex: 1, padding: '0.4rem', cursor: 'pointer' }}
+            >
+              <option value="">Year</option>
+              {years.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
         </div>
+
         <div style={{ flex: 1 }}>
-          <label className="admin-label">End Year</label>
-          <input className="admin-input" type="number" min="1900" max="2099" placeholder="e.g. 2026"
-            value={form.end_date ? form.end_date.slice(0, 4) : ''}
-            onChange={(e) => {
-              const year = e.target.value.slice(0, 4);
-              setForm({ ...form, end_date: year ? `${year}-01-01` : '' });
-            }} />
+          <label className="admin-label">End Date</label>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <select
+              value={endMonth}
+              onChange={(e) => handleEndDateChange(e.target.value, endYear)}
+              className="admin-input"
+              style={{ flex: 1, padding: '0.4rem', cursor: 'pointer' }}
+            >
+              <option value="">Month</option>
+              {months.map(m => <option key={m.val} value={m.val}>{m.label}</option>)}
+            </select>
+            <select
+              value={endYear}
+              onChange={(e) => handleEndDateChange(endMonth, e.target.value)}
+              className="admin-input"
+              style={{ flex: 1, padding: '0.4rem', cursor: 'pointer' }}
+            >
+              <option value="">Year</option>
+              {years.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </div>
         </div>
       </div>
       <div style={{ marginBottom: '1rem' }}>

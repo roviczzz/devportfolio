@@ -1,6 +1,7 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSprings, animated } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
+import { Loader2 } from 'lucide-react';
 
 const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/photo-self/';
 
@@ -27,6 +28,18 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
     renderedImages = [...renderedImages, ...renderedImages, ...renderedImages];
   }
 
+  const firstSrc = renderedImages[0];
+  const [loadedFor, setLoadedFor] = useState<string | undefined>(undefined);
+  const loaded = loadedFor === firstSrc;
+
+  useEffect(() => {
+    if (renderedImages.length === 0) return;
+    const img = new Image();
+    img.src = firstSrc;
+    img.onload = () => setLoadedFor(firstSrc);
+    img.onerror = () => setLoadedFor(firstSrc);
+  }, [firstSrc, renderedImages.length]);
+
   const timerInterval = interval ?? 300000;
   const containerRef = useRef<HTMLDivElement>(null);
   const index = useRef(0);
@@ -38,6 +51,7 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
     return {
       x: dist * 100,
       display: Math.abs(dist) <= 1 ? 'block' : 'none',
+      zIndex: Math.abs(dist) <= 1 ? 10 - Math.abs(dist) : 0,
     };
   });
 
@@ -48,11 +62,13 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
       if (dist < 0) dist += renderedImages.length;
       if (dist > renderedImages.length / 2) dist -= renderedImages.length;
       
-      const xOff = (dist * width + (down ? mx : 0)) / width * 100;
+      const clampedMx = Math.max(-width, Math.min(width, mx));
+      const xOff = (dist * width + (down ? clampedMx : 0)) / width * 100;
       
       return {
         x: xOff,
-        display: Math.abs(dist) <= 1 || (down && Math.abs(dist) <= 2) ? 'block' : 'none',
+        display: dist === 0 || Math.abs(dist) <= 1 || (down && Math.abs(dist) <= 2) ? 'block' : 'none',
+        zIndex: Math.abs(dist) === 0 ? 10 : Math.abs(dist) <= 1 ? 9 : (down && Math.abs(dist) <= 2) ? 8 : 0,
         immediate: down,
         config: { tension: 280, friction: 30 }
       };
@@ -63,12 +79,12 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
     const width = containerRef.current?.offsetWidth || 280;
     
     if (!down) {
-      let pages = Math.round(-mx / width);
+      let pages = Math.max(-1, Math.min(1, Math.round(-mx / width)));
       // If they flicked fast but didn't drag far enough to pass the halfway threshold
       if (pages === 0 && vx > 0.5 && distX > 20) {
         pages = mx < 0 ? 1 : -1;
       }
-      index.current += pages;
+      index.current = ((index.current + pages) % renderedImages.length + renderedImages.length) % renderedImages.length;
       updateSprings(false, 0);
     } else {
       updateSprings(true, mx);
@@ -77,7 +93,7 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
 
   useEffect(() => {
     const timer = setInterval(() => {
-      index.current += 1;
+      index.current = (index.current + 1) % renderedImages.length;
       updateSprings(false, 0);
     }, timerInterval);
     return () => clearInterval(timer);
@@ -85,7 +101,10 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
 
   return (
     <div {...bind()} ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', touchAction: 'pan-y', cursor: 'grab' }}>
-      {springs.map(({ x, display }, i) => {
+      <div className={`photo-widget-skeleton${loaded ? ' loaded' : ''}`}>
+        <Loader2 className="photo-skeleton-spinner" />
+      </div>
+      {springs.map(({ x, display, zIndex }, i) => {
         const url = renderedImages[i];
         const pos = photoPositions?.[url] || { x: 50, y: 50 };
         return (
@@ -99,6 +118,7 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
             style={{
               x: x.to(val => `${val}%`),
               display,
+              zIndex,
               position: 'absolute',
               top: 0,
               left: 0,

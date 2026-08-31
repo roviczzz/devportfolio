@@ -1,4 +1,16 @@
 /* App.css */
+
+/* ── Kanagawa Wave palette tokens ── */
+:root {
+  --kw-sumi-ink-3: #1f1f28;
+  --kw-fuji-white: #dcd7ba;
+  --kw-old-white:  #c8c093;
+  --kw-fuji-gray:  #727169;
+  --kw-carp-yellow: #e6c384;
+  --kw-spring-green: #98bb6c;
+  --kw-wave-red: #e46876;
+}
+
 * {
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
@@ -190,6 +202,41 @@ body {
   object-fit: cover;
 }
 
+/* Photo Widget Loading Skeleton */
+.photo-widget-skeleton {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(31, 31, 40, 0.08);
+  border-radius: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  opacity: 1;
+  transition: opacity 0.5s ease, visibility 0.5s;
+  pointer-events: none;
+}
+
+.photo-widget-skeleton.loaded {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.photo-skeleton-spinner {
+  width: 28px;
+  height: 28px;
+  color: #1f1f28;
+  animation: photo-spin 1s linear infinite;
+}
+
+@keyframes photo-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .desk-widget {
   padding: 12px;
   flex-direction: column;
@@ -305,7 +352,7 @@ body {
 }
 
 .page-control {
-  background: rgba(0,0,0,0.4);
+  background: rgba(31, 31, 40, 0.4);
   backdrop-filter: blur(10px);
   border-radius: 47px;
   padding: 7px 11px;
@@ -318,12 +365,12 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: white;
+  background: var(--kw-fuji-white);
   opacity: 0.3;
 }
 .dot.active {
   opacity: 1;
-  background: #262126;
+  background: var(--kw-carp-yellow);
 }
 
 /* About */
@@ -468,8 +515,7 @@ body {
 
 @media (max-width: 706px) {
   .two-col, .top-layout {
-    display: flex;
-    flex-direction: column;
+    display: contents;
   }
   .hero-section {
     flex-direction: column;
@@ -483,8 +529,13 @@ body {
     max-width: 100%;
   }
   .top-right {
+    order: 10;
     align-items: center;
     margin-top: 18px;
+  }
+
+  .footer {
+    order: 11;
   }
 
   .photo-widget img {
@@ -833,7 +884,7 @@ body {
 .wc-typing-tab-group {
   display: flex;
   gap: 2px;
-  background: rgba(255,255,255,0.06);
+  background: rgba(220, 215, 186, 0.06);
   border-radius: 4px;
   padding: 2px;
 }
@@ -841,7 +892,7 @@ body {
 .wc-typing-tab {
   background: transparent;
   border: none;
-  color: #646669;
+  color: var(--kw-fuji-gray);
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   font-weight: 500;
@@ -852,19 +903,19 @@ body {
 }
 
 .wc-typing-tab.active {
-  color: #262126;
-  background: rgba(38, 33, 38, 0.12);
+  color: var(--kw-fuji-white);
+  background: rgba(220, 215, 186, 0.12);
 }
 
 .wc-typing-tab:hover {
-  color: #d1d0c5;
+  color: var(--kw-fuji-white);
 }
 
 .wc-typing-words {
   flex: 1;
   font-size: 15px;
   line-height: 1.6;
-  color: #646669;
+  color: var(--kw-fuji-gray);
   overflow: hidden;
   word-wrap: break-word;
 }
@@ -874,17 +925,36 @@ body {
 }
 
 .wc-word.current {
-  color: #d1d0c5;
+  color: var(--kw-fuji-gray);
+}
+
+.wc-word.completed-correct {
+  color: var(--kw-fuji-white);
+}
+
+.wc-word.completed-wrong {
+  color: var(--kw-wave-red);
 }
 
 .char-correct {
-  color: #262126;
+  color: var(--kw-fuji-white);
 }
 
 .char-wrong {
-  color: #262126;
-  background: rgba(38, 33, 38, 0.2);
+  color: var(--kw-wave-red);
+  background: rgba(230, 104, 118, 0.2);
   border-radius: 2px;
+}
+
+@keyframes caret-blink {
+  0%, 100% { border-left-color: var(--kw-carp-yellow); }
+  50% { border-left-color: transparent; }
+}
+
+.char-next {
+  border-left: 2px solid var(--kw-carp-yellow);
+  margin-left: -2px;
+  animation: caret-blink 1s infinite;
 }
 
 .wc-typing-input {
@@ -905,20 +975,20 @@ body {
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #646669;
+  color: var(--kw-fuji-gray);
 }
 
 .wc-typing-timer {
   width: 100%;
   height: 3px;
-  background: rgba(255,255,255,0.06);
+  background: rgba(220, 215, 186, 0.06);
   border-radius: 2px;
   overflow: hidden;
 }
 
 .wc-typing-timer-fill {
   height: 100%;
-  background: #262126;
+  background: var(--kw-carp-yellow);
   border-radius: 2px;
   transition: width 1s linear;
 }
@@ -935,23 +1005,23 @@ body {
 .wc-typing-wpm {
   font-size: 40px;
   font-weight: 700;
-  color: #262126;
+  color: var(--kw-carp-yellow);
 }
 
 .wc-typing-wpm-label {
   font-size: 11px;
-  color: #646669;
+  color: var(--kw-fuji-gray);
   margin-top: -4px;
 }
 
 .wc-typing-acc {
   font-size: 11px;
-  color: #d1d0c5;
+  color: var(--kw-old-white);
 }
 
 .wc-typing-restart {
   font-size: 8px;
-  color: #646669;
+  color: var(--kw-fuji-gray);
   margin-top: 4px;
 }
 
@@ -978,11 +1048,11 @@ body {
 }
 
 .wc-puzzle-btn {
-  background: rgba(0,0,0,0.05);
+  background: rgba(220, 215, 186, 0.05);
   border: none;
   border-radius: 4px;
   padding: 4px;
-  color: #86868b;
+  color: var(--kw-fuji-gray);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -991,8 +1061,8 @@ body {
 }
 
 .wc-puzzle-btn:hover {
-  background: rgba(0,0,0,0.1);
-  color: #1d1d1f;
+  background: rgba(220, 215, 186, 0.1);
+  color: var(--kw-fuji-white);
 }
 
 .wc-puzzle-grid {
@@ -1021,12 +1091,12 @@ body {
 
 .wc-puzzle-info {
   font-size: 10px;
-  color: #86868b;
+  color: var(--kw-fuji-gray);
   font-weight: 500;
 }
 
 .wc-puzzle-won {
-  color: #34c759;
+  color: var(--kw-spring-green);
   cursor: pointer;
 }
 
@@ -1065,7 +1135,7 @@ body {
 .wc-typing-overlay {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(30, 32, 37, 0.85);
+  background: rgba(31, 31, 40, 0.85);
   backdrop-filter: blur(4px);
   z-index: 10;
   display: flex;
@@ -1079,7 +1149,7 @@ body {
 .wc-typing-title {
   font-size: 20px;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--kw-fuji-white);
   font-family: var(--font-heading);
 }
 
@@ -1092,7 +1162,7 @@ body {
 
 .wc-typing-start-text {
   font-size: 13px;
-  color: #a1a1aa;
+  color: var(--kw-fuji-gray);
   margin: 0;
   font-weight: 500;
   font-family: 'SF Pro Text', sans-serif;

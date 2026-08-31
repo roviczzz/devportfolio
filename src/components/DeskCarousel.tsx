@@ -20,7 +20,15 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
   const items = images?.length
     ? images.map(src => ({ src: getOptimizedUrl(src, 180, 170), alt: src.split('/').pop()?.split('.')[0] || 'item' }))
     : DESK_ITEMS;
-  
+
+  // Split items into slides of up to 3 per slide
+  const ITEMS_PER_SLIDE = 3;
+  const slides = Array.from(
+    { length: Math.ceil(items.length / ITEMS_PER_SLIDE) },
+    (_, si) => items.slice(si * ITEMS_PER_SLIDE, (si + 1) * ITEMS_PER_SLIDE)
+  );
+  const totalSlides = slides.length;
+
   const [slide, setSlide] = useState(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -32,13 +40,13 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
   useEffect(() => {
     const timer = setInterval(() => {
       setSlide(s => {
-        const next = s === 0 ? 1 : 0;
-        api.start({ x: next === 0 ? 0 : -100, immediate: false });
+        const next = (s + 1) % totalSlides;
+        api.start({ x: -next * 100, immediate: false });
         return next;
       });
     }, 15000);
     return () => clearInterval(timer);
-  }, [api]);
+  }, [api, totalSlides]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -51,23 +59,24 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
     const dx = e.clientX - touchStart.current.x;
     const width = e.currentTarget.clientWidth || 1;
     const offset = (dx / width) * 100;
-    const base = slide === 0 ? 0 : -100;
-    
-    api.start({ x: base + offset, immediate: true });
+    const base = -slide * 100;
+    // Clamp so the track can't drag past the first or last slide
+    const clamped = Math.max(-(totalSlides - 1) * 100, Math.min(0, base + offset));
+    api.start({ x: clamped, immediate: true });
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (touchStart.current) {
       const dx = e.clientX - touchStart.current.x;
       let nextSlide = slide;
-      
+
       if (Math.abs(dx) > 40) {
-        if (dx < 0) nextSlide = 1;
-        if (dx > 0) nextSlide = 0;
+        if (dx < 0) nextSlide = Math.min(slide + 1, totalSlides - 1);
+        if (dx > 0) nextSlide = Math.max(slide - 1, 0);
       }
-      
+
       setSlide(nextSlide);
-      api.start({ x: nextSlide === 0 ? 0 : -100, immediate: false });
+      api.start({ x: -nextSlide * 100, immediate: false });
     }
     touchStart.current = null;
     e.currentTarget.releasePointerCapture(e.pointerId);
@@ -75,7 +84,7 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
 
   const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
     if (touchStart.current) {
-      api.start({ x: slide === 0 ? 0 : -100, immediate: false });
+      api.start({ x: -slide * 100, immediate: false });
     }
     touchStart.current = null;
     e.currentTarget.releasePointerCapture(e.pointerId);
@@ -97,16 +106,13 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
           transition: 'none'
         }}
       >
-        <div className="desk-slide">
-          {items.slice(0, 3).map((item, i) => (
-            <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
-          ))}
-        </div>
-        <div className="desk-slide center-items">
-          {items.slice(3, 5).map((item, i) => (
-            <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
-          ))}
-        </div>
+        {slides.map((slideItems, si) => (
+          <div key={si} className={`desk-slide${slideItems.length < ITEMS_PER_SLIDE ? ' center-items' : ''}`}>
+            {slideItems.map((item, i) => (
+              <img key={i} src={item.src} alt={item.alt} draggable={false} loading="lazy" decoding="async" />
+            ))}
+          </div>
+        ))}
       </animated.div>
     </div>
   );
