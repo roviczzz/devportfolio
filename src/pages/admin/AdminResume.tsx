@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
+import { validateResumeFile } from '../../utils/validations';
 
 const STORAGE_BUCKET = 'portfolio-assets';
 const RESUME_FOLDER = 'resume';
@@ -51,12 +52,9 @@ export default function AdminResume() {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.type !== 'application/pdf') {
-      showToast('Only PDF files are allowed.', 'error');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('File must be under 10MB.', 'error');
+    const validation = validateResumeFile(file);
+    if (!validation.valid) {
+      showToast(validation.error ?? 'Invalid file', 'error');
       return;
     }
 

@@ -72,13 +72,13 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 ### Tests for User Story 5 (write FIRST, ensure they FAIL before implementation)
 
-- [ ] T011 [P] [US5] Write route integrity tests in `src/routes.test.ts` verifying `/`, `/admin/login`, the `ProtectedRoute`-wrapped `/admin` parent, its 8 children (index `overview` + `experiences`, `tech-stack`, `certificates`, `about`, `widgets`, `projects`, `resume`), asserting the total route-object count is exactly 11 (top-level array length 3; `/admin` children length 8) per `contracts/routes-contract.md`
-- [ ] T012 [P] [US5] Write validation unit tests in `src/utils/validations.test.ts` covering `validateResumeFile` (PDF + ≤10 MB), `validateCategoryName` (non-empty + case-insensitive duplicate), and `validateProjectUrl` per `contracts/testing-contract.md`
+- [X] T011 [P] [US5] Write route integrity tests in `src/routes.test.ts` verifying `/`, `/admin/login`, the `ProtectedRoute`-wrapped `/admin` parent, its 8 children (index `overview` + `experiences`, `tech-stack`, `certificates`, `about`, `widgets`, `projects`, `resume`), asserting the total route-object count is exactly 11 (top-level array length 3; `/admin` children length 8) per `contracts/routes-contract.md`
+- [X] T012 [P] [US5] Write validation unit tests in `src/utils/validations.test.ts` covering `validateResumeFile` (PDF + ≤10 MB), `validateCategoryName` (non-empty + case-insensitive duplicate), and `validateProjectUrl` per `contracts/testing-contract.md`
 
 ### Implementation for User Story 5
 
-- [ ] T013 [US5] Implement `src/utils/validations.ts` exporting exactly `validateResumeFile`, `validateCategoryName`, and `validateProjectUrl` with the signatures/return types `{ valid: boolean, error?: string }` (and `boolean` for `validateProjectUrl`) and error strings exactly as specified in `contracts/testing-contract.md`, making T012 pass
-- [ ] T014 [US5] Wire any admin form consumers to reuse `src/utils/validations.ts` helpers so validation logic is not duplicated (data-model `ValidationRuleSet`)
+- [X] T013 [US5] Implement `src/utils/validations.ts` exporting exactly `validateResumeFile`, `validateCategoryName`, and `validateProjectUrl` with the signatures/return types `{ valid: boolean, error?: string }` (and `boolean` for `validateProjectUrl`) and error strings exactly as specified in `contracts/testing-contract.md`, making T012 pass
+- [X] T014 [US5] Wire any admin form consumers to reuse `src/utils/validations.ts` helpers so validation logic is not duplicated (data-model `ValidationRuleSet`)
 
 **Checkpoint**: `npm test` is green; routes and validations are regression-protected
 
