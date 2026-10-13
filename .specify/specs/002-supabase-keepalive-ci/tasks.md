@@ -55,10 +55,10 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 ### Implementation for User Story 1
 
-- [ ] T007 [US1] Create `.github/workflows/wake-up-supabase.yml` with workflow name `Wake Up Supabase`, `ubuntu-latest` runner, `schedule` trigger `cron: "0 6 * * *"`, and a Python 3 execution step
-- [ ] T008 [US1] Implement credential ingestion inside `.github/workflows/wake-up-supabase.yml` supporting dual modes (`SUPABASE_PROJECTS_JSON` first, then `SUPABASE_URL` + `SUPABASE_ANON_KEY` fallback) with fail-fast descriptive errors when absent or malformed (FR-003, FR-004, `contracts/keepalive-workflow-contract.md`)
-- [ ] T009 [US1] Implement the dual-endpoint probe (`/rest/v1/` PostgREST root and `/auth/v1/health`) with `apikey` + `Authorization: Bearer` headers, trailing-slash normalization, 20 s timeout, 2xx success check, and `has_error` aggregation (FR-005)
-- [ ] T010 [US1] Add sanitized per-project logging (project name, endpoint, status code only — never the anon key) and exit `1` when `has_error` is true else `0` (FR-003, FR-004)
+- [X] T007 [US1] Create `.github/workflows/wake-up-supabase.yml` with workflow name `Wake Up Supabase`, `ubuntu-latest` runner, `schedule` trigger `cron: "0 6 * * *"`, and a Python 3 execution step
+- [X] T008 [US1] Implement credential ingestion inside `.github/workflows/wake-up-supabase.yml` supporting dual modes (`SUPABASE_PROJECTS_JSON` first, then `SUPABASE_URL` + `SUPABASE_ANON_KEY` fallback) with fail-fast descriptive errors when absent or malformed (FR-003, FR-004, `contracts/keepalive-workflow-contract.md`)
+- [X] T009 [US1] Implement the dual-endpoint probe (`/rest/v1/` PostgREST root and `/auth/v1/health`) with `apikey` + `Authorization: Bearer` headers, trailing-slash normalization, 20 s timeout, 2xx success check, and `has_error` aggregation (FR-005)
+- [X] T010 [US1] Add sanitized per-project logging (project name, endpoint, status code only — never the anon key) and exit `1` when `has_error` is true else `0` (FR-003, FR-004)
 
 **Checkpoint**: User Story 1 is fully functional and independently testable; the Supabase project can no longer pause due to inactivity
 
