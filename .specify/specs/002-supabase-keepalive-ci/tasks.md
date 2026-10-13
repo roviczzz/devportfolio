@@ -122,14 +122,14 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 ### Cleanup Implementation for User Story 3
 
-- [ ] T019 [P] [US3] Delete the 2.4 MB network archive `public/localhost_Archive 26-07-04 09-59-42.har`
-- [ ] T020 [P] [US3] Delete the obsolete root CI config `.gitlab-ci.yml`
-- [ ] T021 [P] [US3] Delete the legacy root planning doc `plan.md`
-- [ ] T022 [P] [US3] Delete unused default assets `public/vite.svg` and `src/assets/react.svg`
-- [ ] T023 [P] [US3] Delete abandoned Pinterest code (`src/config/pinterest.ts`, `src/hooks/usePinterestPins.ts`) and remove the empty `src/data/` directory
-- [ ] T024 [US3] Fix the `react-hooks/exhaustive-deps` warning in `src/components/PhotoCarousel.tsx`: the auto-advance effect ending at line 100 (deps currently `[updateSprings, timerInterval]`) must add `renderedImages.length` because the effect reads `renderedImages.length`. The first effect at ~line 35 already lists it correctly — do not modify that one.
-- [ ] T025 [US3] Fix the `react-hooks/set-state-in-effect` violation in `src/components/WidgetCarousel.tsx` by deriving the clamped index during render and removing the synchronous `setActive(0)` from the effect body
-- [ ] T026 [US3] Audit `src/routes.tsx` and all `src/` imports for references to deleted files/symbols and remove any dangling references so `tsc -b && vite build` succeeds
+- [X] T019 [P] [US3] Delete the 2.4 MB network archive `public/localhost_Archive 26-07-04 09-59-42.har`
+- [X] T020 [P] [US3] Delete the obsolete root CI config `.gitlab-ci.yml`
+- [X] T021 [P] [US3] Delete the legacy root planning doc `plan.md`
+- [X] T022 [P] [US3] Delete unused default assets `public/vite.svg` and `src/assets/react.svg`
+- [X] T023 [P] [US3] Delete abandoned Pinterest code (`src/config/pinterest.ts`, `src/hooks/usePinterestPins.ts`) and remove the empty `src/data/` directory
+- [X] T024 [US3] Fix the `react-hooks/exhaustive-deps` warning in `src/components/PhotoCarousel.tsx`: the auto-advance effect ending at line 100 (deps currently `[updateSprings, timerInterval]`) must add `renderedImages.length` because the effect reads `renderedImages.length`. The first effect at ~line 35 already lists it correctly — do not modify that one.
+- [X] T025 [US3] Fix the `react-hooks/set-state-in-effect` violation in `src/components/WidgetCarousel.tsx` by deriving the clamped index during render and removing the synchronous `setActive(0)` from the effect body
+- [X] T026 [US3] Audit `src/routes.tsx` and all `src/` imports for references to deleted files/symbols and remove any dangling references so `tsc -b && vite build` succeeds
 
 **Checkpoint**: Lint is clean, build has zero diagnostics, and 100% of identified clutter is purged
 

@@ -97,7 +97,7 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
       updateSprings(false, 0);
     }, timerInterval);
     return () => clearInterval(timer);
-  }, [updateSprings, timerInterval]);
+  }, [updateSprings, timerInterval, renderedImages.length]);
 
   return (
     <div {...bind()} ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', touchAction: 'pan-y', cursor: 'grab' }}>
