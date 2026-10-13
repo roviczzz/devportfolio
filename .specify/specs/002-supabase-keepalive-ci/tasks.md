@@ -27,9 +27,9 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 **Purpose**: Branch hygiene and toolchain verification before any work begins
 
-- [ ] T001 Verify or create the dedicated feature branch `feature/002-supabase-keepalive-ci` from latest `main` per Constitution Principle VI
-- [ ] T002 [P] Verify local toolchain versions: Node.js ≥ 20 and Python ≥ 3.10 (`node --version`, `python --version`) per quickstart prerequisites
-- [ ] T003 [P] Create `.github/workflows/` directory to host the new keepalive and CI workflow files
+- [X] T001 Verify or create the dedicated feature branch `feature/002-supabase-keepalive-ci` from latest `main` per Constitution Principle VI
+- [X] T002 [P] Verify local toolchain versions: Node.js ≥ 20 and Python ≥ 3.10 (`node --version`, `python --version`) per quickstart prerequisites
+- [X] T003 [P] Create `.github/workflows/` directory to host the new keepalive and CI workflow files
 
 ---
 
