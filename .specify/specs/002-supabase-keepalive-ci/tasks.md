@@ -92,8 +92,8 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 ### Implementation for User Story 4
 
-- [ ] T015 [US4] Create `.github/workflows/ci.yml` with workflow name `CI Quality Gates`, `ubuntu-latest` runner, `push` (all branches incl. `main`) and `pull_request` (targeting `main`) triggers, and the concurrency group/cancel-in-progress config from `contracts/ci-workflow-contract.md`
-- [ ] T016 [US4] Add the `validate` job steps to `.github/workflows/ci.yml`: `actions/checkout@v4`, `actions/setup-node@v4` (Node 20, `cache: npm`), `npm ci`, `npm run lint`, `npm test`, `npm run build` (FR-010, FR-013)
+- [X] T015 [US4] Create `.github/workflows/ci.yml` with workflow name `CI Quality Gates`, `ubuntu-latest` runner, `push` (all branches incl. `main`) and `pull_request` (targeting `main`) triggers, and the concurrency group/cancel-in-progress config from `contracts/ci-workflow-contract.md`
+- [X] T016 [US4] Add the `validate` job steps to `.github/workflows/ci.yml`: `actions/checkout@v4`, `actions/setup-node@v4` (Node 20, `cache: npm`), `npm ci`, `npm run lint`, `npm test`, `npm run build` (FR-010, FR-013)
 
 **Checkpoint**: CI runs automatically and blocks merges on lint/test/build failures
 
