@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SupabaseProjectsJson",
+  "description": "Schema for the SUPABASE_PROJECTS_JSON GitHub Actions secret",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "Human-readable label for the project, used in logs"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(/.*)?$",
+        "description": "Full base URL of the Supabase project (e.g. https://xyz.supabase.co)"
+      },
+      "anon_key": {
+        "type": "string",
+        "minLength": 20,
+        "description": "Supabase public anon or publishable key. Never use the service_role key."
+      }
+    },
+    "required": ["url", "anon_key"],
+    "additionalProperties": true
+  }
+}
