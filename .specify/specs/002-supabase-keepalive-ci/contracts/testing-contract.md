@@ -23,7 +23,7 @@ Validates the structural integrity of the application routing declared in `src/r
 | `/admin/login` | Resolves to valid element containing `AdminLogin` component |
 | `/admin` parent | Protected by `ProtectedRoute`, wraps `DashboardLayout` |
 | Admin child routes | Complete set of 8 subpaths (`experiences`, `tech-stack`, `certificates`, `about`, `widgets`, `projects`, `resume`, and index `overview`) are defined and correctly mapped |
-| Total route count | Ensures no accidental deletion or orphaned route definitions |
+| Total route count | Asserts `routes` array length === 3 and `/admin` `children.length === 8` (11 route objects total incl. index) |
 
 ### Suite 2: Form & Input Validations (`src/utils/validations.test.ts`)
 Validates critical domain validation helper functions:

@@ -18,6 +18,8 @@
 - Q: Should the cleanup of unnecessary files include non-source repository clutter (such as public directory archives, root plan.md, and stale .gitlab-ci.yml) in addition to orphaned source files in src/? → A: Comprehensive cleanup — Remove public/*.har, .gitlab-ci.yml, root plan.md, and orphaned src/ files.
 - Q: How should GitHub Actions secrets be structured to supply the Supabase project credentials for the keepalive workflow? → A: Dual support — Accept either individual secrets (SUPABASE_URL + SUPABASE_ANON_KEY) or SUPABASE_PROJECTS_JSON.
 
+> **Post-clarification refinements (2026-10-13)**: FR-005 was widened from a single PostgREST ping to a dual-endpoint probe (`/rest/v1/` + `/auth/v1/health`); FR-010/FR-013 now include `npm test` in the CI pipeline; FR-009/SC-005 were extended to unused starter assets (`public/vite.svg`, `src/assets/react.svg`) and the empty `src/data/`. The answers above are retained as the original decision record.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Supabase Project Stays Active Automatically (Priority: P1)
@@ -26,11 +28,11 @@ As a developer maintaining the portfolio on Supabase's free tier, I need the Sup
 
 **Why this priority**: Supabase automatically pauses free-tier projects after approximately 7 days of inactivity. A paused project causes data-fetching failures for every portfolio visitor until manually reactivated, which is a hard availability failure.
 
-**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes, sends an authenticated HTTP request to the Supabase PostgREST endpoint (`/rest/v1/`), receives a 2xx response, and exits with code 0. This alone prevents the pausing problem.
+**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes and sends authenticated HTTP requests to both the PostgREST root (`/rest/v1/`) and the GoTrue auth-health endpoint (`/auth/v1/health`), each receiving a 2xx response, with the job exiting with code 0. This alone prevents the pausing problem.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Supabase project has been inactive for 6 days, **When** the daily scheduled workflow runs at 06:00 UTC, **Then** a successful ping request is sent to the project and the inactivity timer resets to zero.
+1. **Given** the Supabase project has been inactive for 6 days, **When** the daily scheduled workflow runs at 06:00 UTC, **Then** successful authenticated pings are sent to both `/rest/v1/` and `/auth/v1/health`, each returning a 2xx response, and the inactivity timer resets to zero.
 2. **Given** neither the individual secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) nor the multi-project secret (`SUPABASE_PROJECTS_JSON`) are configured, **When** the workflow runs, **Then** the job fails with a clear human-readable error message explaining the missing credentials and how to configure them.
 3. **Given** the Supabase URL or anon key in the secret is malformed, **When** the workflow runs, **Then** the job fails with a descriptive error pointing to the misconfigured project, not a generic network error.
 
@@ -56,14 +58,14 @@ As a maintainer of the portfolio repository, I want unnecessary source files, un
 
 **Why this priority**: Dead code and static asset bloat increase repository size, clutter production build distributions, increase cognitive overhead, and can mask real problems during audits or onboarding. Removing them improves long-term maintainability and reduces build artifacts.
 
-**Independent Test**: Can be validated independently by running ESLint with zero warnings/errors, verifying that no orphaned route definitions reference non-existent page components, confirming all imported modules resolve without errors, and confirming `public/*.har`, `.gitlab-ci.yml`, and root `plan.md` are absent.
+**Independent Test**: Can be validated independently by running ESLint with zero warnings/errors, verifying that no orphaned route definitions reference non-existent page components, confirming all imported modules resolve without errors, and confirming `public/*.har`, `public/vite.svg`, `src/assets/react.svg`, `.gitlab-ci.yml`, root `plan.md`, the abandoned `src/config/pinterest.ts` + `src/hooks/usePinterestPins.ts`, and the empty `src/data/` directory are absent.
 
 **Acceptance Scenarios**:
 
 1. **Given** the current codebase, **When** ESLint runs (`npm run lint`), **Then** it exits with zero errors and zero warnings.
 2. **Given** all route definitions in `routes.tsx`, **When** each route's `component` or `element` target is resolved, **Then** every target file exists and exports the expected component.
 3. **Given** all files in `src/`, **When** imports are audited, **Then** no import references a file that does not exist or a symbol that is not exported.
-4. **Given** repository assets and root files, **When** the cleanup audit completes, **Then** `public/*.har` (network archives), root `.gitlab-ci.yml` (superseded by GitHub Actions), and root `plan.md` (legacy planning file) are purged from the repository.
+4. **Given** repository assets and root files, **When** the cleanup audit completes, **Then** every stale or orphaned artifact enumerated in FR-009 is purged from the repository.
 
 ---
 
@@ -113,11 +115,11 @@ As a developer, I need an automated test suite powered by Vitest to verify route
 - **FR-002**: The workflow MUST support manual triggering via `workflow_dispatch` so developers can validate configuration without waiting for the next scheduled run.
 - **FR-003**: The workflow MUST read Supabase project credentials exclusively from GitHub Actions secrets (never hardcoded), supporting either individual repository secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) or a JSON array secret (`SUPABASE_PROJECTS_JSON`), and MUST NOT print secret values in logs.
 - **FR-004**: The workflow MUST exit with a non-zero code and print a specific, human-readable error if credentials are absent, the JSON is malformed, or any pinged project returns a non-2xx response.
-- **FR-005**: The keepalive request MUST target the PostgREST root endpoint (`/rest/v1/`) using the anon/publishable key (passed via `apikey` and `Authorization: Bearer <key>` headers) as established by `wake-up-supabase`, ensuring real database activity resets the inactivity timer.
+- **FR-005**: The keepalive MUST, for each configured project, send authenticated GET requests to the PostgREST root endpoint (`/rest/v1/`) and the GoTrue auth-health endpoint (`/auth/v1/health`), passing the anon/publishable key via `apikey` and `Authorization: Bearer <key>` headers as established by `wake-up-supabase`. Both requests MUST be treated as activity probes; the PostgREST root guarantees real database activity resets the inactivity timer, and the auth-health probe adds resilience if Supabase changes its activity tracking.
 - **FR-006**: The codebase MUST pass `npm run lint` with zero errors and zero warnings after the cleanup phase.
 - **FR-007**: The codebase MUST pass `tsc -b && vite build` with zero TypeScript diagnostics after the cleanup phase.
 - **FR-008**: All route definitions MUST reference component files that exist and export the expected default export.
-- **FR-009**: The cleanup phase MUST remove all unreferenced source files in `src/`, remove static archive bloat in `public/` (specifically `public/*.har`), remove obsolete CI configs (`.gitlab-ci.yml`), and remove legacy root docs (`plan.md`), ensuring zero dead code or legacy clutter remains.
+- **FR-009**: The cleanup phase MUST remove all unreferenced source files in `src/` (including the abandoned `src/config/pinterest.ts`, `src/hooks/usePinterestPins.ts`, and the empty `src/data/` directory), remove unused/stale assets in `public/` (including the `public/*.har` archive and `public/vite.svg`) and `src/assets/` (including `src/assets/react.svg`), remove obsolete CI configs (`.gitlab-ci.yml`), and remove legacy root docs (`plan.md`), ensuring zero dead code or legacy clutter remains.
 - **FR-010**: The repository MUST include a GitHub Actions CI workflow triggered on pushes and pull requests to target branches (including `main`) that executes dependency installation, `npm run lint`, `npm test`, and `tsc -b && vite build`.
 - **FR-011**: The project MUST configure Vitest as the unit testing framework with an `npm test` script in `package.json`.
 - **FR-012**: The test suite MUST include unit tests covering route integrity (confirming all routes resolve to expected components) and validation logic (confirming required inputs and format constraints behave correctly).
@@ -129,7 +131,7 @@ As a developer, I need an automated test suite powered by Vitest to verify route
 - **CI Workflow**: A continuous integration automation artifact triggered on branch pushes and pull requests that validates code formatting, linting, unit tests, and TypeScript compilation.
 - **Test Suite**: Automated unit tests authored using Vitest covering route definitions and data/form validation logic.
 - **Supabase Project Config**: Credential structure provided via GitHub secrets, either as individual secrets (`SUPABASE_URL` + `SUPABASE_ANON_KEY`) or as an array of `{name, url, anon_key}` tuples via `SUPABASE_PROJECTS_JSON`.
-- **Orphaned and Stale Artifacts**: Any unreferenced `.ts`, `.tsx`, or `.css` files in `src/`, legacy root files (`plan.md`, `.gitlab-ci.yml`), or static asset archives in `public/` that bloat the repository or distribution.
+- **Orphaned and Stale Artifacts**: Any unreferenced or stale file enumerated in FR-009 that bloats the repository or distribution — including abandoned `src/` code (`src/config/pinterest.ts`, `src/hooks/usePinterestPins.ts`), unused assets (`public/vite.svg`, `src/assets/react.svg`, the `public/*.har` archive), the empty `src/data/` directory, obsolete CI configs (`.gitlab-ci.yml`), and legacy root docs (`plan.md`).
 
 ## Success Criteria *(mandatory)*
 
@@ -139,7 +141,7 @@ As a developer, I need an automated test suite powered by Vitest to verify route
 - **SC-002**: The scheduled workflow completes successfully (exit code 0) on every daily run, as evidenced by a green run history in GitHub Actions.
 - **SC-003**: The full lint, test, and build pipeline (`npm run lint`, `npm test`, and `tsc -b && vite build`) passes with zero errors after the cleanup phase completes.
 - **SC-004**: Every portfolio page loads data successfully (no Supabase "project paused" errors) on the first request after any period of developer inactivity.
-- **SC-005**: The cleanup phase removes 100% of identified repository clutter (`public/*.har`, `.gitlab-ci.yml`, root `plan.md`) and unreferenced source files in `src/`, reducing production build size and repository bloat with zero functional regressions.
+- **SC-005**: The cleanup phase removes 100% of the repository clutter enumerated in FR-009 (reclaiming at least 2.4 MB of unused assets from the deployed bundle), reducing production build size and repository bloat with zero functional regressions.
 - **SC-006**: The continuous integration workflow runs on PRs and pushes, completing successfully for valid code and failing on lint, test, or build violations.
 - **SC-007**: Automated tests executed via `npm test` achieve a 100% pass rate locally and in the GitHub Actions CI environment.
 

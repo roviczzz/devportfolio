@@ -27,7 +27,7 @@ $env:SUPABASE_ANON_KEY = ''
 
 Execute Python keepalive runner:
 ```powershell
-python3 -c "
+python -c "
 import json, os, urllib.request, sys
 raw_json = os.environ.get('SUPABASE_PROJECTS_JSON', '').strip()
 url = os.environ.get('SUPABASE_URL', '').strip()
@@ -44,7 +44,7 @@ for proj in projects:
     p_key = proj['anon_key']
     for ep in ['/rest/v1/', '/auth/v1/health']:
         req = urllib.request.Request(f'{p_url}{ep}', headers={'apikey': p_key, 'Authorization': f'Bearer {p_key}'})
-        with urllib.request.urlopen(req, timeout=10) as res:
+        with urllib.request.urlopen(req, timeout=20) as res:
             print(f'✅ {ep}: {res.getcode()}')
 "
 ```
@@ -76,7 +76,7 @@ Prove that missing or invalid secrets immediately fail with clear errors and non
 $env:SUPABASE_PROJECTS_JSON = ""
 $env:SUPABASE_URL = ""
 $env:SUPABASE_ANON_KEY = ""
-python3 -c "
+python -c "
 import os, sys
 has_creds = bool(os.environ.get('SUPABASE_PROJECTS_JSON') or (os.environ.get('SUPABASE_URL') and os.environ.get('SUPABASE_ANON_KEY')))
 if not has_creds:
@@ -89,7 +89,7 @@ if not has_creds:
 ### Run (Malformed JSON)
 ```powershell
 $env:SUPABASE_PROJECTS_JSON = "MALFORMED_JSON_STRING"
-python3 -c "
+python -c "
 import json, os, sys
 try:
     json.loads(os.environ['SUPABASE_PROJECTS_JSON'])
@@ -115,13 +115,15 @@ npm test
 - Vitest runs test suites (`src/routes.test.ts`, `src/utils/validations.test.ts`).
 - All tests pass with zero failures:
   ```text
-  ✓ src/routes.test.ts (2 tests)
-  ✓ src/utils/validations.test.ts (6 tests)
+  ✓ src/routes.test.ts (5 tests)
+  ✓ src/utils/validations.test.ts (8 tests)
 
   Test Files  2 passed (2)
-       Tests  8 passed (8)
+       Tests  13 passed (13)
   ```
 - Process exits with code `0`.
+
+> Counts mirror the invariant/scenario rows in `contracts/testing-contract.md` (5 route invariants; 8 validation scenarios: 3 `validateResumeFile`, 3 `validateCategoryName`, 2 `validateProjectUrl`). The exact per-file test count may differ if assertions are grouped; the suite MUST pass with zero failures.
 
 ---
 

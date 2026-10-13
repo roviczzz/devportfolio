@@ -88,11 +88,11 @@ Represents unit-testable validation constraints across portfolio administrative 
 
 | Domain | Rule Name | Input Type | Validation Criteria | Error Outcome |
 |---|---|---|---|---|
-| **Resume Upload** | `validateResumeFileType` | `File` or MIME string | MIME must be `application/pdf` or filename end with `.pdf` | Rejects non-PDF files |
-| **Resume Upload** | `validateResumeFileSize` | `number` (bytes) | Byte size must be $\le 10 \times 1024 \times 1024$ (10 MB) | Rejects files > 10 MB |
-| **Category Management** | `validateCategoryName` | `string` | Trimmed string length must be $\ge 1$ | Rejects empty or whitespace-only names |
-| **Category Management** | `checkDuplicateCategory` | `string`, `string[]` | Case-insensitive match against existing category names | Rejects duplicate category names |
-| **Route Map** | `validateRouteMap` | `RouteObject[]` | Every path has defined element; protected routes wrap layout | Fails on dangling or unmapped routes |
+| **Resume Upload** | `validateResumeFile` | `{ name: string, type: string, size: number }` | MIME must be `application/pdf` or filename end with `.pdf`; byte size must be $\le 10 \times 1024 \times 1024$ (10 MB) | `'Only PDF files are allowed.'` / `'File must be under 10MB.'` |
+| **Category Management** | `validateCategoryName` | `string`, `string[]` | Trimmed string length must be $\ge 1$; case-insensitive non-duplicate against `existing` | `'Category name cannot be empty'` / `'A category with this name already exists'` |
+| **Project URL** | `validateProjectUrl` | `string` | Must parse as an absolute `https://` URL | Returns `false` on invalid or malformed input |
+
+> **Note**: Route-map integrity is asserted directly in `src/routes.test.ts`; there is no `validateRouteMap` export in `src/utils/validations.ts`.
 
 ---
 

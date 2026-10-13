@@ -1,6 +1,6 @@
 # Implementation Plan: Supabase Free Tier Keepalive & CI Hygiene
 
-**Branch**: `002-supabase-keepalive-ci` | **Date**: 2026-10-13 | **Spec**: [.specify/specs/002-supabase-keepalive-ci/spec.md](spec.md)
+**Branch**: `feature/002-supabase-keepalive-ci` | **Date**: 2026-10-13 | **Spec**: [.specify/specs/002-supabase-keepalive-ci/spec.md](spec.md)
 
 **Input**: Feature specification from `.specify/specs/002-supabase-keepalive-ci/spec.md`
 
@@ -48,7 +48,7 @@ The keepalive action uses a zero-dependency Python 3 runner on `ubuntu-latest` s
 | **III. UX Consistency** | Shared tokens, no layout shifts, keyboard navigation | **PASS** | No public visual/style modifications; preserves existing UI behavior intact. |
 | **IV. Performance** | < 200 KB initial JS gzip, tree-shaking, no unneeded assets | **PASS** | Eliminates 2.4 MB `.har` file from `public/` directory so it is not bundled or deployed to Netlify. |
 | **V. Test-First Development** | Red-green-refactor cycle, validation scenarios pre-defined | **PASS** | Concrete validation contracts, test schemas, and quickstart scenarios pre-defined prior to implementation tasks. |
-| **VI. Feature Branching** | Dedicated branch matching slug, spec artifacts co-located | **PASS** | Operating on branch `002-supabase-keepalive-ci`; all spec artifacts in `.specify/specs/002-supabase-keepalive-ci/`. |
+| **VI. Feature Branching** | Dedicated `feature/<slug>` branch, spec artifacts co-located | **PASS** | Operating on branch `feature/002-supabase-keepalive-ci`; all spec artifacts in `.specify/specs/002-supabase-keepalive-ci/`. |
 
 ## Project Structure
 
@@ -89,7 +89,7 @@ public/
 src/
     ├── App.tsx
     ├── main.tsx
-    ├── routes.tsx                    # VERIFIED: 10 route mappings
+    ├── routes.tsx                    # VERIFIED: 11 route objects (3 top-level + 8 admin children incl. index)
     ├── routes.test.ts                # NEW: Route map integrity unit tests
     ├── components/
     │   ├── PhotoCarousel.tsx         # FIX: Add missing useEffect dependency
@@ -110,10 +110,14 @@ Root files:
 
 **Structure Decision**: Standard Vite + React SPA structure with a dedicated `.github/workflows/` entry for CI/CD automation. Co-located tests under `src/` conforming to Constitution Principle II and V.
 
+**Naming Note**: The Spec Kit feature *directory slug* is `002-supabase-keepalive-ci` (under `.specify/specs/`), while the *git branch* is `feature/002-supabase-keepalive-ci` per Constitution Principle VI. The two share the slug but are not identical strings.
+
 ## Complexity Tracking
 
 > **Fill ONLY if Constitution Check has violations that must be justified**
 
 *No constitution violations. All principles pass without exceptions.*
+
+**Manual gates (not automated here)**: Constitution Development Workflow gates 4 (Lighthouse ≥ 90) and 5 (cross-browser smoke) are not part of this feature's CI workflow; they remain manual pre-merge steps, captured as task T030. Principle IV's `vite-bundle-visualizer` bundle check also remains a manual deployment-time step.
 
 
