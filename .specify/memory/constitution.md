@@ -1,17 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: [unversioned template] → 1.0.0
-Modified principles: N/A (initial ratification — all principles newly authored)
+Version change: 1.0.0 → 1.1.0 (MINOR — two new principles added)
+Modified principles: None renamed
 Added sections:
-  - Core Principles (I–IV)
-  - Performance Requirements
-  - Development Workflow & Quality Gates
-  - Governance
-Removed sections: None (template placeholders replaced)
-Follow-up TODOs:
-  - RATIFICATION_DATE set to 2026-08-13 (today, first authoring).
-    Update if a formal team review/approval date differs.
+  - Principle V. Test-First Development (NON-NEGOTIABLE)
+  - Principle VI. Feature Branching
+  - Amended "Development Workflow & Quality Gates" to reference new principles
+Removed sections: None
+Follow-up TODOs: None
 -->
 
 # DevPortfolio Constitution
@@ -109,6 +106,46 @@ mobile and desktop profiles prior to deployment. The following hard limits apply
 that do not load within 3 seconds. Performance is measurable, and measurable standards
 are enforceable.
 
+### V. Test-First Development (NON-NEGOTIABLE)
+
+Tests MUST be written and reviewed before implementation code is authored for any
+non-trivial feature, bug fix, or refactor. The Red-Green-Refactor cycle is mandatory:
+
+1. Write a failing test that captures the intended behavior.
+2. Implement the minimum code required to make the test pass.
+3. Refactor without breaking the green suite.
+
+- No feature PR may be merged when its implementation was authored before its tests.
+  The commit history MUST show test commits preceding or accompanying implementation
+  commits for every non-trivial changeset.
+- Tests MUST be co-located with the source file they cover (`.test.ts(x)` suffix).
+- Mocks MUST be scoped to external boundaries only (Supabase client, browser APIs).
+- The full test suite MUST remain green before any merge into `main`.
+
+**Rationale:** Test-first discipline enforces clarity of intent, catches regressions
+early, and produces a test suite that validates behavior rather than implementation
+details. Writing tests after the fact creates coverage gaps and incentivises tests
+shaped to pass existing code rather than to verify requirements.
+
+### VI. Feature Branching (NON-NEGOTIABLE)
+
+Every new feature, spec, or non-trivial enhancement MUST be developed on a dedicated
+branch created from the latest `main` before any code or spec artifact is authored.
+
+- Branch names MUST follow the convention: `feature/<slug>`, `fix/<slug>`, or
+  `docs/<slug>`. The `<slug>` MUST match the Spec Kit feature directory name where
+  a `.specify/features/<slug>/` artifact set exists.
+- A new Spec Kit spec (`/speckit-specify`) MUST be initiated for the feature before
+  implementation begins. Spec artifacts live in `.specify/features/<slug>/`.
+- Direct commits to `main` are prohibited except for trivial documentation patches
+  explicitly marked `[skip-ci]` when no CI pipeline is wired.
+- Spec artifacts (spec.md, plan.md, tasks.md) MUST be committed to the feature branch
+  alongside or before the first implementation commit.
+
+**Rationale:** Branching isolates in-progress work, prevents `main` regressions, and
+ensures each feature has a traceable specification trail. Pairing branch creation with
+spec authoring enforces intent-first development at the workflow level.
+
 ## Performance Requirements
 
 Performance targets defined in Principle IV apply at all times. The following additional
@@ -129,13 +166,15 @@ The following gates MUST all pass before a branch is merged into `main`:
 
 1. `npm run lint` — zero warnings, zero errors.
 2. `npm run build` (`tsc -b && vite build`) — zero TypeScript errors, build succeeds.
-3. Test suite — all tests pass (once a testing framework is configured; see TODO below).
+3. Test suite — all tests pass (see Principle V).
 4. Manual Lighthouse audit — Performance ≥ 90, Accessibility ≥ 90, Best Practices ≥ 90.
 5. Cross-browser smoke test — Chrome, Firefox, and Safari (latest stable releases).
+6. Spec artifacts (`spec.md`, `plan.md`, `tasks.md`) present in `.specify/features/<slug>/`
+   for the feature being merged (see Principle VI).
 
-Branch naming MUST follow `feature/<slug>`, `fix/<slug>`, or `docs/<slug>`. Direct
-commits to `main` are prohibited except for trivial documentation patches explicitly
-marked `[skip-ci]` when no CI pipeline is wired.
+Branch naming and feature branching rules are governed by Principle VI. Direct commits
+to `main` are prohibited except for trivial documentation patches explicitly marked
+`[skip-ci]` when no CI pipeline is wired.
 
 Code reviews MUST address:
 - TypeScript correctness and absence of suppressed errors.
@@ -163,4 +202,4 @@ each major feature cycle or every 90 days, whichever comes first.
 **Guidance file:** For runtime agent and AI-assisted development guidance, refer to
 `.specify/memory/AGENTS.md` (create if absent).
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-13 | **Last Amended**: 2026-08-13
+**Version**: 1.1.0 | **Ratified**: 2026-08-13 | **Last Amended**: 2026-10-13
