@@ -39,9 +39,9 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 **CRITICAL**: Complete before US4 and US5 work begins
 
-- [ ] T004 Add `vitest` (and required DOM environment, e.g. `jsdom`) to `devDependencies` and add the `"test": "vitest run"` script in `package.json` (FR-011)
-- [ ] T005 [P] Create `vitest.config.ts` configuring the DOM test environment and including `src/**/*.test.ts` and `src/**/*.test.tsx` per `contracts/testing-contract.md`
-- [ ] T006 Run `npm install` to resolve Vitest and update `package-lock.json` so CI's `npm ci` is reproducible
+- [X] T004 Add `vitest` (and required DOM environment, e.g. `jsdom`) to `devDependencies` and add the `"test": "vitest run"` script in `package.json` (FR-011)
+- [X] T005 [P] Create `vitest.config.ts` configuring the DOM test environment and including `src/**/*.test.ts` and `src/**/*.test.tsx` per `contracts/testing-contract.md`
+- [X] T006 Run `npm install` to resolve Vitest and update `package-lock.json` so CI's `npm ci` is reproducible
 
 **Checkpoint**: Vitest is installed and `npm test` is wired — test and CI stories may proceed
 
