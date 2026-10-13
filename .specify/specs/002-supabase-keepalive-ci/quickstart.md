@@ -164,10 +164,16 @@ Verify that the following files do NOT exist in the repository:
 ## Scenario 6: GitHub Actions End-to-End Verification
 
 ### Keepalive Workflow (`wake-up-supabase.yml`)
+
+**Manual-trigger verification procedure** (validate secret configuration immediately after setup, without waiting for the scheduled `0 6 * * *` run):
+
 1. In repository settings: `Settings → Secrets and variables → Actions`.
-2. Configure either `SUPABASE_PROJECTS_JSON` or `SUPABASE_URL` + `SUPABASE_ANON_KEY`.
-3. In GitHub Actions, trigger `Wake Up Supabase` via `workflow_dispatch`.
-4. Confirm job completes with green status checkmark.
+2. Configure **either** `SUPABASE_PROJECTS_JSON` (multi-project JSON array) **or** both `SUPABASE_URL` + `SUPABASE_ANON_KEY` (single-project fallback). `SUPABASE_PROJECTS_JSON` takes precedence when both are present.
+3. Dispatch the workflow manually — pick one:
+   - **UI**: GitHub → `Actions` tab → select `Wake Up Supabase` in the left sidebar → `Run workflow` dropdown → choose the branch → `Run workflow`.
+   - **CLI**: `gh workflow run wake-up-supabase.yml` (optionally add `--ref <branch>`).
+4. Open the triggered run and confirm the `Ping Supabase endpoints` job completes with a green status checkmark and logs `OK /rest/v1/: 200` and `OK /auth/v1/health: 200`, ending in `All Supabase keepalive probes succeeded.` and exit code `0`.
+5. Verify the log never prints the anon key (FR-003).
 
 ### CI Workflow (`ci.yml`)
 1. Push branch to remote.

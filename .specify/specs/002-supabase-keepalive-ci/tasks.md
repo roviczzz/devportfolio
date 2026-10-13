@@ -107,8 +107,8 @@ description: "Task list for Supabase Free Tier Keepalive & CI Hygiene"
 
 ### Implementation for User Story 2
 
-- [ ] T017 [US2] Add the `workflow_dispatch` trigger to `.github/workflows/wake-up-supabase.yml` so the same job can be run manually from the GitHub Actions UI/CLI (FR-002)
-- [ ] T018 [US2] Document the manual-trigger verification procedure (configure `SUPABASE_PROJECTS_JSON` or `SUPABASE_URL` + `SUPABASE_ANON_KEY`, then dispatch the workflow) in `.specify/specs/002-supabase-keepalive-ci/quickstart.md`
+- [X] T017 [US2] Add the `workflow_dispatch` trigger to `.github/workflows/wake-up-supabase.yml` so the same job can be run manually from the GitHub Actions UI/CLI (FR-002)
+- [X] T018 [US2] Document the manual-trigger verification procedure (configure `SUPABASE_PROJECTS_JSON` or `SUPABASE_URL` + `SUPABASE_ANON_KEY`, then dispatch the workflow) in `.specify/specs/002-supabase-keepalive-ci/quickstart.md`
 
 **Checkpoint**: Keepalive can be validated on demand without waiting for the next scheduled run
 
