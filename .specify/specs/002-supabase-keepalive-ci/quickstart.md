@@ -13,32 +13,49 @@
 
 ---
 
-## Scenario 1: Local Keepalive Script Verification
+## Scenario 1: Local Keepalive Script Verification (Dual Modes)
 
-Prove that the keepalive logic executes, parses the JSON configuration, pings the configured Supabase endpoints, and handles failure cleanly.
+Prove that the keepalive logic executes, parses configuration in both modes, pings the configured Supabase endpoints, and handles failures cleanly.
 
-### Setup
-Export a temporary test payload in PowerShell (replace with real or test credentials):
+### Mode A: Multi-Project JSON (`SUPABASE_PROJECTS_JSON`)
+Export a test payload in PowerShell:
 ```powershell
 $env:SUPABASE_PROJECTS_JSON = '[{"name":"portfolio-test","url":"https://wiwqbkijdzfyndyvmpky.supabase.co","anon_key":"YOUR_ANON_KEY"}]'
+$env:SUPABASE_URL = ''
+$env:SUPABASE_ANON_KEY = ''
 ```
 
-### Run
-Execute the Python keepalive command:
+Execute Python keepalive runner:
 ```powershell
 python3 -c "
-import json, os, urllib.request, urllib.error, sys
-data = os.environ.get('SUPABASE_PROJECTS_JSON', '[]')
-projects = json.loads(data)
+import json, os, urllib.request, sys
+raw_json = os.environ.get('SUPABASE_PROJECTS_JSON', '').strip()
+url = os.environ.get('SUPABASE_URL', '').strip()
+key = os.environ.get('SUPABASE_ANON_KEY', '').strip()
+if raw_json:
+    projects = json.loads(raw_json)
+elif url and key:
+    projects = [{'name': 'default', 'url': url, 'anon_key': key}]
+else:
+    sys.exit(1)
+
 for proj in projects:
-    url = proj['url'].rstrip('/')
-    key = proj['anon_key']
+    p_url = proj['url'].rstrip('/')
+    p_key = proj['anon_key']
     for ep in ['/rest/v1/', '/auth/v1/health']:
-        req = urllib.request.Request(f'{url}{ep}', headers={'apikey': key, 'Authorization': f'Bearer {key}'})
+        req = urllib.request.Request(f'{p_url}{ep}', headers={'apikey': p_key, 'Authorization': f'Bearer {p_key}'})
         with urllib.request.urlopen(req, timeout=10) as res:
             print(f'✅ {ep}: {res.getcode()}')
 "
 ```
+
+### Mode B: Single Project Fallback (`SUPABASE_URL` + `SUPABASE_ANON_KEY`)
+```powershell
+$env:SUPABASE_PROJECTS_JSON = ''
+$env:SUPABASE_URL = 'https://wiwqbkijdzfyndyvmpky.supabase.co'
+$env:SUPABASE_ANON_KEY = 'YOUR_ANON_KEY'
+```
+Run the same command above to confirm fallback resolution works.
 
 ### Expected Outcome
 - Console outputs:
@@ -54,74 +71,104 @@ for proj in projects:
 
 Prove that missing or invalid secrets immediately fail with clear errors and non-zero exit codes.
 
-### Run (Missing Secret)
+### Run (Missing Credentials)
 ```powershell
 $env:SUPABASE_PROJECTS_JSON = ""
-python3 -c "import os, sys; sys.exit(0 if os.environ.get('SUPABASE_PROJECTS_JSON') else 1)"
+$env:SUPABASE_URL = ""
+$env:SUPABASE_ANON_KEY = ""
+python3 -c "
+import os, sys
+has_creds = bool(os.environ.get('SUPABASE_PROJECTS_JSON') or (os.environ.get('SUPABASE_URL') and os.environ.get('SUPABASE_ANON_KEY')))
+if not has_creds:
+    print('❌ No credentials found')
+    sys.exit(1)
+"
 ```
-
-### Expected Outcome
-- Process exits with code `1`.
+*Expected*: Prints `❌ No credentials found` and exits with code `1`.
 
 ### Run (Malformed JSON)
 ```powershell
-$env:SUPABASE_PROJECTS_JSON = "INVALID_JSON_STRING"
+$env:SUPABASE_PROJECTS_JSON = "MALFORMED_JSON_STRING"
 python3 -c "
 import json, os, sys
 try:
     json.loads(os.environ['SUPABASE_PROJECTS_JSON'])
 except Exception as e:
-    print(f'❌ Could not parse JSON: {e}')
+    print(f'❌ JSON parse error: {e}')
     sys.exit(1)
 "
 ```
-
-### Expected Outcome
-- Console displays `❌ Could not parse JSON: ...`.
-- Process exits with code `1`.
+*Expected*: Prints `❌ JSON parse error: ...` and exits with code `1`.
 
 ---
 
-## Scenario 3: GitHub Actions End-to-End Run
+## Scenario 3: Automated Unit Testing Suite (Vitest)
 
-Prove that the automated workflow runs successfully in GitHub Actions.
+Prove that unit tests for routes and validations execute and pass cleanly.
 
-### Steps
-1. Navigate to the GitHub repository: `Settings → Secrets and variables → Actions`.
-2. Create or verify the secret named `SUPABASE_PROJECTS_JSON`.
-3. Paste the JSON matching [contracts/supabase-projects-json-schema.json](contracts/supabase-projects-json-schema.json).
-4. Go to the **Actions** tab in GitHub.
-5. Select the **Wake Up Supabase** workflow.
-6. Click **Run workflow** (via `workflow_dispatch`).
-
-### Expected Outcome
-- Workflow job `ping-projects` completes with green status checkmark.
-- Logs display:
-  ```text
-  📦 Found 1 Supabase project(s).
-  🌐 Pinging PostgREST: devportfolio
-  ✅ HTTP 200 — PostgREST is awake.
-  🌐 Pinging Auth Health: devportfolio
-  ✅ HTTP 200 — Auth service is healthy.
-  ```
-- Zero secret values are exposed in log output.
-
----
-
-## Scenario 4: Codebase Cleanliness & Quality Gates
-
-Prove that unnecessary files are purged and the project passes strict lint and build verification.
-
-### Run Verification Commands
+### Run Command
 ```powershell
-# 1. Verify ESLint passes with 0 errors and 0 warnings
-npm run lint
+npm test
+```
 
-# 2. Verify TypeScript strict typecheck & Vite build succeed
+### Expected Outcome
+- Vitest runs test suites (`src/routes.test.ts`, `src/utils/validations.test.ts`).
+- All tests pass with zero failures:
+  ```text
+  ✓ src/routes.test.ts (2 tests)
+  ✓ src/utils/validations.test.ts (6 tests)
+
+  Test Files  2 passed (2)
+       Tests  8 passed (8)
+  ```
+- Process exits with code `0`.
+
+---
+
+## Scenario 4: CI Quality Gates Verification
+
+Prove that all quality gates required by the CI workflow pass locally before pushing.
+
+### Run Quality Gates
+```powershell
+npm run lint
+npm test
 npm run build
 ```
 
 ### Expected Outcome
-- `npm run lint` completes with `0 problems`.
-- `npm run build` completes with `built in ...s` and zero TypeScript diagnostics.
-- Purged files (`.har`, unused `.svg`, dead `pinterest` code) no longer exist in the working tree.
+- `npm run lint` completes with `0 problems` (zero errors, zero warnings).
+- `npm test` completes with all unit tests passing.
+- `npm run build` (`tsc -b && vite build`) compiles with zero TypeScript diagnostics.
+
+---
+
+## Scenario 5: Codebase Cleanliness Verification
+
+Prove that all stale, orphaned, and non-source clutter items have been purged.
+
+### Check Files
+Verify that the following files do NOT exist in the repository:
+- `public/localhost_Archive 26-07-04 09-59-42.har`
+- `.gitlab-ci.yml`
+- Root `plan.md`
+- `src/config/pinterest.ts`
+- `src/hooks/usePinterestPins.ts`
+- `public/vite.svg`
+- `src/assets/react.svg`
+
+---
+
+## Scenario 6: GitHub Actions End-to-End Verification
+
+### Keepalive Workflow (`wake-up-supabase.yml`)
+1. In repository settings: `Settings → Secrets and variables → Actions`.
+2. Configure either `SUPABASE_PROJECTS_JSON` or `SUPABASE_URL` + `SUPABASE_ANON_KEY`.
+3. In GitHub Actions, trigger `Wake Up Supabase` via `workflow_dispatch`.
+4. Confirm job completes with green status checkmark.
+
+### CI Workflow (`ci.yml`)
+1. Push branch to remote.
+2. In GitHub Actions, observe `CI Quality Gates` workflow run.
+3. Confirm jobs run: lint, test, build with green status checkmark.
+

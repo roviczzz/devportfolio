@@ -23,16 +23,16 @@ Implement the keepalive action using a pure Python 3 script embedded in the GitH
 ## 2. Keepalive Target Endpoint: PostgREST vs. Auth Health
 
 ### Decision
-Implement a **dual-endpoint ping strategy**: ping both `/rest/v1/` (PostgREST) and `/auth/v1/health` (GoTrue Auth) for each configured Supabase project.
+Implement a **dual-endpoint ping strategy**: ping both `/rest/v1/` (PostgREST root) and `/auth/v1/health` (GoTrue Auth) for each configured Supabase project.
 
 ### Rationale
 - **Inactivity Mechanism**: Supabase Free Tier projects pause after 7 consecutive days of inactivity. Supabase monitors PostgreSQL engine activity.
-- **PostgREST (`/rest/v1/`)**: Requesting the root PostgREST endpoint with `apikey` and `Authorization: Bearer <anon_key>` queries PostgREST directly and accesses the database schema cache, verifying and touching database services.
-- **Auth Health (`/auth/v1/health`)**: As used in `wilhelmsendk/wake-up-supabase` (commit d19a777), `/auth/v1/health` returns `HTTP 200` with `{"version": "..."}` and confirms the project's Auth gateway is alive.
+- **PostgREST (`/rest/v1/`)**: Requesting the root PostgREST endpoint with `apikey` and `Authorization: Bearer <anon_key>` queries PostgREST directly and accesses the database schema cache, verifying and touching database services as established in `wilhelmsendk/wake-up-supabase`.
+- **Auth Health (`/auth/v1/health`)**: As used in `wake-up-supabase` (commit d19a777), `/auth/v1/health` returns `HTTP 200` with `{"version": "..."}` and confirms the project's Auth gateway is alive.
 - **Dual Resilience**: Executing both pings ensures that even if Supabase changes how activity is tracked between Auth and PostgREST, both services receive authenticated traffic on every daily run, guaranteeing the inactivity timer is reset.
 
 ### Alternatives Considered
-- **Only `/auth/v1/health`**: The reference repo `wake-up-supabase` noted in its README FAQ that Supabase changed inactivity detection and that calling `/rest/v1/` performs a database request. Relying exclusively on Auth health could risk pause if Supabase stops counting Auth gateway pings as database activity.
+- **Only `/auth/v1/health`**: The reference repo `wake-up-supabase` noted that Supabase changed inactivity detection and that calling `/rest/v1/` performs a database request. Relying exclusively on Auth health could risk pause if Supabase stops counting Auth gateway pings as database activity.
 - **Querying a specific table (e.g., `/rest/v1/about?select=id&limit=1`)**: While touching a real table guarantees a SQL query, it couples the keepalive script to a specific table name that may not exist if multiple projects or different schemas are used in `SUPABASE_PROJECTS_JSON`. The root `/rest/v1/` endpoint works universally for all Supabase projects using the standard anon key.
 
 ---
@@ -40,7 +40,7 @@ Implement a **dual-endpoint ping strategy**: ping both `/rest/v1/` (PostgREST) a
 ## 3. Workflow Schedule and Trigger Configuration
 
 ### Decision
-Schedule the workflow at `06:00 UTC` daily (`cron: "0 6 * * *"`) with `workflow_dispatch` enabled for manual runs.
+Schedule the keepalive workflow at `06:00 UTC` daily (`cron: "0 6 * * *"`) with `workflow_dispatch` enabled for manual runs.
 
 ### Rationale
 - Supabase pauses free-tier projects after 7 days of inactivity.
@@ -54,74 +54,101 @@ Schedule the workflow at `06:00 UTC` daily (`cron: "0 6 * * *"`) with `workflow_
 
 ---
 
-## 4. Secrets Structure and Security Boundary
+## 4. Secrets Structure: Dual Secret Architecture
 
 ### Decision
-Use a single repository secret named `SUPABASE_PROJECTS_JSON` with the format:
-```json
-[
-  {
-    "name": "devportfolio",
-    "url": "https://xyzcompany.supabase.co",
-    "anon_key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-  }
-]
-```
+Support **dual secret input modes** in the keepalive workflow:
+1. **Multi-project JSON array**: `SUPABASE_PROJECTS_JSON` secret containing an array of `{ name, url, anon_key }` objects.
+2. **Individual secrets**: `SUPABASE_URL` and `SUPABASE_ANON_KEY` secrets for a single project.
+
+The runner checks `SUPABASE_PROJECTS_JSON` first; if present and non-empty, it parses the JSON array. If not provided or empty, it falls back to inspecting `SUPABASE_URL` and `SUPABASE_ANON_KEY`, synthesizing a single-element list `[{"name": "default", "url": SUPABASE_URL, "anon_key": SUPABASE_ANON_KEY}]`. If neither is configured, the workflow fails fast with a descriptive error.
 
 ### Rationale
-- Exact compatibility with `wilhelmsendk/wake-up-supabase`.
-- Allows future extensibility if the developer manages multiple Supabase free-tier projects.
-- The anon/publishable key has restricted privileges enforced by Postgres RLS, unlike the `service_role` key which must **never** be used for keepalive pings.
-- The script strictly sanitizes output: `anon_key` is never logged or echoed to stdout/stderr. Only project name, sanitized URL, and HTTP response codes are printed.
+- Satisfies clarification requirement for dual support.
+- Gives developers an easy single-project setup without requiring JSON formatting, while maintaining backwards-compatible support for multi-project setups per `wake-up-supabase`.
+- Strict sanitization: `anon_key` is never logged or echoed to stdout/stderr. Only project name, sanitized URL, and HTTP response status codes are printed.
 
 ### Alternatives Considered
-- **Separate secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`)**: Simpler for a single project, but breaks compatibility with the reference repository and does not support multi-project configurations.
+- **JSON array only**: Error-prone for developers unfamiliar with JSON formatting in GitHub Actions secrets.
+- **Individual secrets only**: Breaks support for multi-project keepalive.
 
 ---
 
-## 5. Codebase Cleanup: Orphaned & Unnecessary Files
+## 5. Automated Testing Framework: Vitest Integration
 
 ### Decision
-Remove the following identified stale, orphaned, and temporary artifacts:
-1. `public/localhost_Archive 26-07-04 09-59-42.har` (2.4 MB temporary HTTP archive file mistakenly committed into the public directory).
-2. `public/vite.svg` (Unused Vite default starter icon).
-3. `src/assets/react.svg` (Unused React default starter icon).
-4. `src/config/pinterest.ts` (Abandoned Pinterest API configuration not referenced by any active component).
-5. `src/hooks/usePinterestPins.ts` (Abandoned Pinterest hook not imported by any component).
-6. `src/data/` (Empty directory).
-7. `plan.md` in repository root (Obsolete early admin plan from repository bootstrap, superseded by `.specify/`).
+Adopt **Vitest** as the unit testing framework with tests co-located in `src/` following the `.test.ts(x)` naming convention and an `npm test` script in `package.json`.
 
 ### Rationale
-- Stale files inflate repository clone size and production build artifacts (e.g., the 2.4 MB `.har` file is copied to `dist/` on build and deployed to Netlify!).
-- Unreferenced config and hook files add cognitive overhead and violate Constitution Principle I.
-- Root `plan.md` is out of date and conflicts with Spec Kit specifications.
+- Built specifically for Vite: shares plugins, resolve aliases, and TypeScript transforms without duplicate Babel/ts-jest configurations.
+- Fast startup and near-instant feedback loop.
+- Supports explicit imports (`import { describe, it, expect } from 'vitest'`), fully adhering to `"verbatimModuleSyntax": true` and strict TypeScript settings.
+- Directly satisfies Constitution Principle II (Testing Standards), Principle V (Test-First Development), and spec requirement FR-011.
+
+### Target Test Scope
+1. **Route Integrity**: Unit tests verifying that all route definitions in `src/routes.tsx` map to resolvable, valid React components with expected paths and hierarchy.
+2. **Form Validation Logic**: Extracted unit-testable validation functions covering:
+   - Resume upload rules: PDF type constraint, file size constraint (<= 10 MB).
+   - Category management rules: non-empty name, uniqueness/duplicate prevention.
+   - URL & required field validation rules.
 
 ### Alternatives Considered
-- **Retain Pinterest files as "templates"**: Rejected because dead code violates Constitution Principle I. If Pinterest integration is desired in the future, it should follow the Spec Kit feature workflow.
+- **Jest**: Heavyweight, requires `ts-jest` or `@swc/jest`, custom module resolution, and struggles with Vite-native features.
+- **Static analysis only (ESLint + tsc)**: Rejected in user clarifications; automated runtime tests for routes and validations are required.
 
 ---
 
-## 6. Lint & Hook Remediation
+## 6. Continuous Integration (CI) Workflow
+
+### Decision
+Implement a dedicated `.github/workflows/ci.yml` workflow triggered on pushes to all branches and pull requests targeting `main`.
+
+### Pipeline Steps
+1. Checkout source code (`actions/checkout@v4`).
+2. Setup Node.js 20 (`actions/setup-node@v4`) with `cache: 'npm'`.
+3. Clean dependency installation (`npm ci`).
+4. Static code analysis and linting (`npm run lint`).
+5. Automated test suite execution (`npm test`).
+6. Production build compilation (`npm run build` → `tsc -b && vite build`).
+
+### Rationale
+- Enforces Constitution Principle I, II, IV, and V on every pull request and push.
+- Prevents broken builds, TypeScript errors, lint warnings, or failing tests from being merged to `main`.
+- Concurrency group `group: ${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: true` on PRs cancels outdated pipeline runs, saving Actions minutes.
+
+### Alternatives Considered
+- **Single monolithic workflow combining keepalive and CI**: Rejected; keepalive is scheduled daily and independent of repository code changes, whereas CI is event-driven on code pushes/PRs.
+
+---
+
+## 7. Codebase Cleanup: Orphaned & Stale Artifacts
+
+### Decision
+Purge the following identified stale, orphaned, and temporary artifacts:
+1. `public/localhost_Archive 26-07-04 09-59-42.har` (2.4 MB temporary HTTP archive file mistakenly committed).
+2. `.gitlab-ci.yml` (Obsolete GitLab CI configuration, superseded by GitHub Actions).
+3. `plan.md` in repository root (Obsolete legacy markdown file, superseded by `.specify/`).
+4. `public/vite.svg` (Unused Vite default starter icon).
+5. `src/assets/react.svg` (Unused React default starter icon).
+6. `src/config/pinterest.ts` (Abandoned Pinterest API configuration not referenced anywhere).
+7. `src/hooks/usePinterestPins.ts` (Abandoned Pinterest hook not imported by any component).
+8. `src/data/` (Empty directory).
+
+### Rationale
+- Removing the 2.4 MB `.har` file eliminates unnecessary bloat from Git history and prevents it from being copied into `dist/` on build and deployed to Netlify.
+- Eliminating `.gitlab-ci.yml` and root `plan.md` clarifies repository source of truth.
+- Dead code removal satisfies Constitution Principle I.
+
+---
+
+## 8. Lint & Hook Remediation
 
 ### Decision
 Resolve the two ESLint errors in existing components:
 1. `src/components/PhotoCarousel.tsx`: Add `renderedImages.length` to the `useEffect` dependency array.
-2. `src/components/WidgetCarousel.tsx`: Remove the synchronous `setActive(0)` state update from the `useEffect` body. Derive clamped index during rendering and let the spring animation synchronize to the clamped index.
+2. `src/components/WidgetCarousel.tsx`: Remove the synchronous `setActive(0)` state update from the `useEffect` body. Derive clamped index during rendering and synchronize spring animations to the clamped index.
 
 ### Rationale
 - React 19 / ESLint `react-hooks/set-state-in-effect` and `react-hooks/exhaustive-deps` flag synchronous state changes inside effects as anti-patterns that trigger cascading re-renders.
 - Resolving these allows `npm run lint` to pass with zero errors and zero warnings, meeting Constitution Principle I and quality gate requirements.
 
----
-
-## 7. Verification & Route Testing Strategy
-
-### Decision
-Create a lightweight TypeScript validation/test script or test suite that validates:
-1. All route definitions in `src/routes.tsx` map to existing, valid React components with default exports.
-2. Form field validations across admin pages.
-3. Supabase keepalive script logic (valid JSON parsing, missing secret detection, malformed URL handling).
-
-### Rationale
-- Satisfies Constitution Principle II and V without introducing heavyweight or fragile dependencies.
-- Can be run as part of CI or local quality gates.

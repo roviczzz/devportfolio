@@ -8,6 +8,16 @@
 
 **Input**: User description: "verify existing code, validations, tests, and routes. clean unnecessary files. create new github actions to maintain supabase free tier activity. you may use this repository as reference https://github.com/wilhelmsendk/wake-up-supabase. research before implementation."
 
+## Clarifications
+
+### Session 2026-10-13
+
+- Q: Should the GitHub Actions configuration include a continuous integration (CI) workflow running lint and build checks on pushes and pull requests in addition to the scheduled Supabase keepalive workflow? → A: Keepalive and CI — Create the keepalive workflow plus a CI workflow running lint and build checks on pushes and pull requests.
+- Q: Should this feature set up an automated testing framework (such as Vitest) to test routes and input validations, or should verification rely strictly on static analysis (TypeScript and ESLint)? → A: Install Vitest and add baseline tests — Set up Vitest and write unit tests covering routes and form validation logic.
+- Q: Which Supabase API endpoint should the keepalive workflow ping to prevent the database from pausing? → A: PostgREST root (/rest/v1/) with anon key as established in the wake-up-supabase reference.
+- Q: Should the cleanup of unnecessary files include non-source repository clutter (such as public directory archives, root plan.md, and stale .gitlab-ci.yml) in addition to orphaned source files in src/? → A: Comprehensive cleanup — Remove public/*.har, .gitlab-ci.yml, root plan.md, and orphaned src/ files.
+- Q: How should GitHub Actions secrets be structured to supply the Supabase project credentials for the keepalive workflow? → A: Dual support — Accept either individual secrets (SUPABASE_URL + SUPABASE_ANON_KEY) or SUPABASE_PROJECTS_JSON.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Supabase Project Stays Active Automatically (Priority: P1)
@@ -16,12 +26,12 @@ As a developer maintaining the portfolio on Supabase's free tier, I need the Sup
 
 **Why this priority**: Supabase automatically pauses free-tier projects after approximately 7 days of inactivity. A paused project causes data-fetching failures for every portfolio visitor until manually reactivated, which is a hard availability failure.
 
-**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes, sends an authenticated HTTP request to the Supabase PostgREST or Auth endpoint, receives a 2xx response, and exits with code 0. This alone prevents the pausing problem.
+**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes, sends an authenticated HTTP request to the Supabase PostgREST endpoint (`/rest/v1/`), receives a 2xx response, and exits with code 0. This alone prevents the pausing problem.
 
 **Acceptance Scenarios**:
 
 1. **Given** the Supabase project has been inactive for 6 days, **When** the daily scheduled workflow runs at 06:00 UTC, **Then** a successful ping request is sent to the project and the inactivity timer resets to zero.
-2. **Given** the required GitHub secret (`SUPABASE_PROJECTS_JSON`) is not configured, **When** the workflow runs, **Then** the job fails with a clear human-readable error message identifying the missing secret.
+2. **Given** neither the individual secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) nor the multi-project secret (`SUPABASE_PROJECTS_JSON`) are configured, **When** the workflow runs, **Then** the job fails with a clear human-readable error message explaining the missing credentials and how to configure them.
 3. **Given** the Supabase URL or anon key in the secret is malformed, **When** the workflow runs, **Then** the job fails with a descriptive error pointing to the misconfigured project, not a generic network error.
 
 ---
@@ -42,25 +52,57 @@ As a developer, I need to be able to trigger the keepalive workflow on demand so
 
 ### User Story 3 - Codebase Is Free of Orphaned or Stale Files (Priority: P3)
 
-As a maintainer of the portfolio repository, I want unnecessary source files, unused imports, and stale configuration artifacts removed so that the codebase reflects only what is actively in use.
+As a maintainer of the portfolio repository, I want unnecessary source files, unused imports, production asset bloat, and stale configuration artifacts removed so that the codebase reflects only what is actively in use.
 
-**Why this priority**: Dead code increases cognitive overhead when reading the project and can mask real problems during audits or onboarding. Removing it is a one-time cleanup that improves long-term maintainability.
+**Why this priority**: Dead code and static asset bloat increase repository size, clutter production build distributions, increase cognitive overhead, and can mask real problems during audits or onboarding. Removing them improves long-term maintainability and reduces build artifacts.
 
-**Independent Test**: Can be validated independently by running ESLint with zero warnings/errors, verifying that no orphaned route definitions reference non-existent page components, and confirming that all imported modules resolve without errors.
+**Independent Test**: Can be validated independently by running ESLint with zero warnings/errors, verifying that no orphaned route definitions reference non-existent page components, confirming all imported modules resolve without errors, and confirming `public/*.har`, `.gitlab-ci.yml`, and root `plan.md` are absent.
 
 **Acceptance Scenarios**:
 
 1. **Given** the current codebase, **When** ESLint runs (`npm run lint`), **Then** it exits with zero errors and zero warnings.
 2. **Given** all route definitions in `routes.tsx`, **When** each route's `component` or `element` target is resolved, **Then** every target file exists and exports the expected component.
 3. **Given** all files in `src/`, **When** imports are audited, **Then** no import references a file that does not exist or a symbol that is not exported.
+4. **Given** repository assets and root files, **When** the cleanup audit completes, **Then** `public/*.har` (network archives), root `.gitlab-ci.yml` (superseded by GitHub Actions), and root `plan.md` (legacy planning file) are purged from the repository.
+
+---
+
+### User Story 4 - Automated CI Quality Gates Run on Pull Requests and Pushes (Priority: P2)
+
+As a maintainer, I need automated CI checks on pushes and pull requests so that broken builds, TypeScript regressions, or lint violations are caught before code is merged to main.
+
+**Why this priority**: Enforces repository health automatically, ensuring that future commits do not degrade code quality or break the build.
+
+**Independent Test**: Can be validated by opening a pull request or pushing a commit and observing that the CI workflow runs `npm run lint` and `npm run build`, failing on errors and passing when clean.
+
+**Acceptance Scenarios**:
+
+1. **Given** a pull request or push to branches (including `main`), **When** the CI workflow triggers, **Then** it executes dependency installation, linting (`npm run lint`), test execution (`npm test`), and compilation (`npm run build`).
+2. **Given** a commit that introduces a lint error, failing test, or TypeScript error, **When** CI runs, **Then** the workflow fails with an error status and prevents unvetted merges.
+
+---
+
+### User Story 5 - Automated Test Suite Verifies Routes and Validations (Priority: P2)
+
+As a developer, I need an automated test suite powered by Vitest to verify routes and critical form/data validations so that regressions are detected immediately during local development and CI.
+
+**Why this priority**: Aligning with the project constitution's testing standards, establishing automated tests for routes and validations guarantees that refactoring, cleanup, or future features do not break critical navigation or user data integrity.
+
+**Independent Test**: Can be validated by executing `npm test` locally and confirming all route consistency and form validation unit tests execute and pass with zero failures.
+
+**Acceptance Scenarios**:
+
+1. **Given** the test suite configured in `package.json`, **When** `npm test` runs, **Then** Vitest executes all defined test files and exits with code 0.
+2. **Given** the route definitions in `routes.tsx`, **When** the route tests run, **Then** they verify that all routes map to valid, resolvable page components.
+3. **Given** core admin form validations (e.g. required fields, URL formats, file sizes), **When** validation unit tests run with valid and invalid inputs, **Then** validation rules pass or reject expectedly.
 
 ---
 
 ### Edge Cases
 
-- What happens when the Supabase project is already paused when the workflow runs? The Auth health endpoint should return a non-2xx or a connection timeout; the workflow must detect this and exit with a non-zero code.
+- What happens when the Supabase project is already paused when the workflow runs? The PostgREST endpoint should return a non-2xx status (such as 503) or a connection timeout; the workflow must detect this and exit with a non-zero code.
 - What happens if GitHub Actions has no available runners at the scheduled time? The workflow will queue and run when a runner is available; the schedule may drift slightly but inactivity resets as long as it runs within the 7-day window.
-- What happens when a developer deletes the `SUPABASE_PROJECTS_JSON` secret? The workflow must fail fast with an explicit error, not silently succeed.
+- What happens when a developer provides neither individual secrets nor the `SUPABASE_PROJECTS_JSON` secret? The workflow must fail fast with an explicit error detailing the missing configuration, not silently succeed.
 - What happens if an unused file contains types or constants that are actually still referenced transitively? Removal must be verified by build success (`tsc -b && vite build`) with zero errors.
 
 ## Requirements *(mandatory)*
@@ -69,19 +111,25 @@ As a maintainer of the portfolio repository, I want unnecessary source files, un
 
 - **FR-001**: The system MUST include a GitHub Actions workflow that runs automatically on a daily schedule (no more than once per 24 hours) and sends an authenticated HTTP request to the configured Supabase project's active endpoint.
 - **FR-002**: The workflow MUST support manual triggering via `workflow_dispatch` so developers can validate configuration without waiting for the next scheduled run.
-- **FR-003**: The workflow MUST read Supabase project credentials exclusively from a GitHub Actions secret (never hardcoded) and MUST NOT print secret values in logs.
-- **FR-004**: The workflow MUST exit with a non-zero code and print a specific, human-readable error if the secret is absent, the JSON is malformed, or any project returns a non-2xx response.
-- **FR-005**: The keepalive request MUST target an endpoint that reliably resets Supabase's inactivity timer (the `/auth/v1/health` endpoint as used in the reference implementation, using only the anon/publishable key).
+- **FR-003**: The workflow MUST read Supabase project credentials exclusively from GitHub Actions secrets (never hardcoded), supporting either individual repository secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) or a JSON array secret (`SUPABASE_PROJECTS_JSON`), and MUST NOT print secret values in logs.
+- **FR-004**: The workflow MUST exit with a non-zero code and print a specific, human-readable error if credentials are absent, the JSON is malformed, or any pinged project returns a non-2xx response.
+- **FR-005**: The keepalive request MUST target the PostgREST root endpoint (`/rest/v1/`) using the anon/publishable key (passed via `apikey` and `Authorization: Bearer <key>` headers) as established by `wake-up-supabase`, ensuring real database activity resets the inactivity timer.
 - **FR-006**: The codebase MUST pass `npm run lint` with zero errors and zero warnings after the cleanup phase.
 - **FR-007**: The codebase MUST pass `tsc -b && vite build` with zero TypeScript diagnostics after the cleanup phase.
 - **FR-008**: All route definitions MUST reference component files that exist and export the expected default export.
-- **FR-009**: No file in `src/` that is not imported by any other file or route MUST remain in the repository after the cleanup phase (orphaned files must be removed or justified with a comment).
+- **FR-009**: The cleanup phase MUST remove all unreferenced source files in `src/`, remove static archive bloat in `public/` (specifically `public/*.har`), remove obsolete CI configs (`.gitlab-ci.yml`), and remove legacy root docs (`plan.md`), ensuring zero dead code or legacy clutter remains.
+- **FR-010**: The repository MUST include a GitHub Actions CI workflow triggered on pushes and pull requests to target branches (including `main`) that executes dependency installation, `npm run lint`, `npm test`, and `tsc -b && vite build`.
+- **FR-011**: The project MUST configure Vitest as the unit testing framework with an `npm test` script in `package.json`.
+- **FR-012**: The test suite MUST include unit tests covering route integrity (confirming all routes resolve to expected components) and validation logic (confirming required inputs and format constraints behave correctly).
+- **FR-013**: The CI workflow MUST treat test failures as blockers, failing the run if any test fails.
 
 ### Key Entities
 
 - **Keepalive Workflow**: A scheduled automation artifact that fires daily and sends a liveness signal to the Supabase project. Carries no business logic beyond HTTP health-checking.
-- **Supabase Project Config**: The set of `{name, url, anon_key}` tuples stored as a GitHub secret. One entry per Supabase project (this portfolio has exactly one project).
-- **Orphaned Source File**: Any `.ts`, `.tsx`, `.css`, or configuration file in the repository that is not reachable from any active import chain or build entry point.
+- **CI Workflow**: A continuous integration automation artifact triggered on branch pushes and pull requests that validates code formatting, linting, unit tests, and TypeScript compilation.
+- **Test Suite**: Automated unit tests authored using Vitest covering route definitions and data/form validation logic.
+- **Supabase Project Config**: Credential structure provided via GitHub secrets, either as individual secrets (`SUPABASE_URL` + `SUPABASE_ANON_KEY`) or as an array of `{name, url, anon_key}` tuples via `SUPABASE_PROJECTS_JSON`.
+- **Orphaned and Stale Artifacts**: Any unreferenced `.ts`, `.tsx`, or `.css` files in `src/`, legacy root files (`plan.md`, `.gitlab-ci.yml`), or static asset archives in `public/` that bloat the repository or distribution.
 
 ## Success Criteria *(mandatory)*
 
@@ -89,16 +137,17 @@ As a maintainer of the portfolio repository, I want unnecessary source files, un
 
 - **SC-001**: The Supabase project remains active and accessible to portfolio visitors without any manual reactivation for a rolling 30-day period after the workflow is deployed.
 - **SC-002**: The scheduled workflow completes successfully (exit code 0) on every daily run, as evidenced by a green run history in GitHub Actions.
-- **SC-003**: The full lint and build pipeline (`npm run lint` + `tsc -b && vite build`) passes with zero errors after the cleanup phase completes.
+- **SC-003**: The full lint, test, and build pipeline (`npm run lint`, `npm test`, and `tsc -b && vite build`) passes with zero errors after the cleanup phase completes.
 - **SC-004**: Every portfolio page loads data successfully (no Supabase "project paused" errors) on the first request after any period of developer inactivity.
-- **SC-005**: The cleanup phase removes or justifies 100% of orphaned source files identified during the audit, with no regressions to existing functionality.
+- **SC-005**: The cleanup phase removes 100% of identified repository clutter (`public/*.har`, `.gitlab-ci.yml`, root `plan.md`) and unreferenced source files in `src/`, reducing production build size and repository bloat with zero functional regressions.
+- **SC-006**: The continuous integration workflow runs on PRs and pushes, completing successfully for valid code and failing on lint, test, or build violations.
+- **SC-007**: Automated tests executed via `npm test` achieve a 100% pass rate locally and in the GitHub Actions CI environment.
 
 ## Assumptions
 
 - The portfolio's Supabase project is on the Free tier and subject to the 7-day inactivity pause policy.
 - The GitHub repository is configured to allow GitHub Actions to run (Actions are enabled in repository settings).
-- The developer will manually create the `SUPABASE_PROJECTS_JSON` GitHub secret after the workflow file is committed; this step is a one-time human action outside the automated scope.
+- The developer will configure either individual GitHub secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) or `SUPABASE_PROJECTS_JSON` after the workflow file is committed; this step is a one-time human action outside the automated scope.
 - The anon/publishable key already in use by the application (`VITE_SUPABASE_PUBLISHABLE_KEY`) is the same key type used for the keepalive request — no new credentials are required.
 - The existing codebase's orphaned-file audit will be performed against the current `src/` directory tree at implementation time; the exact set of files to remove is a discovery task during planning.
-- Only one Supabase project is associated with this portfolio, so the keepalive secret will contain a single project entry.
 - No notification system (Slack, email) is in scope for this feature; workflow failure is visible through GitHub Actions' built-in status indicators and optional email notifications configured in GitHub account settings.
