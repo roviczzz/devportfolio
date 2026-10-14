@@ -1,0 +1,140 @@
+name: Wake Up Supabase
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    name: Ping Supabase endpoints
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Wake up Supabase projects
+        env:
+          SUPABASE_PROJECTS_JSON: ${{ secrets.SUPABASE_PROJECTS_JSON }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_TABLE: ${{ secrets.SUPABASE_TABLE }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          TIMEOUT_SECONDS = 20
+          MIN_KEY_LENGTH = 20
+          DEFAULT_TABLE = "about"
+          TABLE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+          AUTH_ENDPOINT = "/auth/v1/health"
+
+
+          def fail(message):
+              print(f"::error::{message}")
+              sys.exit(1)
+
+
+          def resolve_projects():
+              projects_json = os.environ.get("SUPABASE_PROJECTS_JSON", "").strip()
+              url = os.environ.get("SUPABASE_URL", "").strip()
+              key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+
+              if projects_json:
+                  try:
+                      projects = json.loads(projects_json)
+                  except json.JSONDecodeError as exc:
+                      fail(f"Failed to parse SUPABASE_PROJECTS_JSON: {exc}")
+                  if not isinstance(projects, list) or len(projects) == 0:
+                      fail("SUPABASE_PROJECTS_JSON must be a non-empty JSON array.")
+                  return projects
+
+              if url and key:
+                  return [{"name": "default", "url": url, "anon_key": key}]
+
+              fail(
+                  "No Supabase credentials configured. Set either the "
+                  "SUPABASE_PROJECTS_JSON secret or both the SUPABASE_URL and "
+                  "SUPABASE_ANON_KEY repository secrets."
+              )
+
+
+          def probe(project_url, anon_key, endpoint):
+              target = f"{project_url}{endpoint}"
+              request = urllib.request.Request(
+                  target,
+                  method="GET",
+                  headers={"apikey": anon_key, "Authorization": f"Bearer {anon_key}"},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                      status = response.getcode()
+              except urllib.error.HTTPError as exc:
+                  status = exc.code
+              except Exception as exc:
+                  print(f"   FAIL {endpoint}: connection error -> {exc}")
+                  return False
+
+              if 200 <= status < 300:
+                  print(f"   OK   {endpoint}: {status}")
+                  return True
+
+              print(f"   FAIL {endpoint}: {status}")
+              return False
+
+
+          def main():
+              projects = resolve_projects()
+              has_error = False
+
+              for index, project in enumerate(projects):
+                  name = str(project.get("name") or f"project-{index}")
+                  project_url = str(project.get("url") or "").strip().rstrip("/")
+                  anon_key = str(project.get("anon_key") or "").strip()
+
+                  if not project_url:
+                      print(f"FAIL {name}: missing or empty 'url'")
+                      has_error = True
+                      continue
+                  if len(anon_key) < MIN_KEY_LENGTH:
+                      print(
+                          f"FAIL {name}: missing or invalid 'anon_key' "
+                          f"(must be at least {MIN_KEY_LENGTH} characters)"
+                      )
+                      has_error = True
+                      continue
+
+                  table = str(
+                      project.get("table")
+                      or os.environ.get("SUPABASE_TABLE", "")
+                      or DEFAULT_TABLE
+                  ).strip()
+                  if not TABLE_PATTERN.match(table):
+                      print(
+                          f"FAIL {name}: invalid 'table' name {table!r} "
+                          "(must match [A-Za-z_][A-Za-z0-9_]*)"
+                      )
+                      has_error = True
+                      continue
+
+                  print(f"Checking project '{name}' ({project_url})")
+                  endpoints = (f"/rest/v1/{table}?select=*&limit=1", AUTH_ENDPOINT)
+                  for endpoint in endpoints:
+                      if not probe(project_url, anon_key, endpoint):
+                          has_error = True
+
+              if has_error:
+                  fail("One or more Supabase keepalive probes failed.")
+
+              print("All Supabase keepalive probes succeeded.")
+
+
+          if __name__ == "__main__":
+              main()
+          PY

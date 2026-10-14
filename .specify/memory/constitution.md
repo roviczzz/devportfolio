@@ -1,14 +1,14 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.0.0 → 1.1.0 (MINOR — two new principles added)
-Modified principles: None renamed
-Added sections:
-  - Principle V. Test-First Development (NON-NEGOTIABLE)
-  - Principle VI. Feature Branching
-  - Amended "Development Workflow & Quality Gates" to reference new principles
+Version change: 1.1.0 → 1.1.1 (PATCH — corrected Spec Kit artifact path)
+Modified sections:
+  - Principle VI. Feature Branching: `.specify/features/<slug>/` → `.specify/specs/<slug>/`
+  - Development Workflow & Quality Gates (gate 6): same path correction
+Added sections: None
 Removed sections: None
 Follow-up TODOs: None
+(Previous: 1.0.0 → 1.1.0 MINOR — added Principle V. Test-First Development and Principle VI. Feature Branching)
 -->
 
 # DevPortfolio Constitution
@@ -134,9 +134,9 @@ branch created from the latest `main` before any code or spec artifact is author
 
 - Branch names MUST follow the convention: `feature/<slug>`, `fix/<slug>`, or
   `docs/<slug>`. The `<slug>` MUST match the Spec Kit feature directory name where
-  a `.specify/features/<slug>/` artifact set exists.
+  a `.specify/specs/<slug>/` artifact set exists.
 - A new Spec Kit spec (`/speckit-specify`) MUST be initiated for the feature before
-  implementation begins. Spec artifacts live in `.specify/features/<slug>/`.
+  implementation begins. Spec artifacts live in `.specify/specs/<slug>/`.
 - Direct commits to `main` are prohibited except for trivial documentation patches
   explicitly marked `[skip-ci]` when no CI pipeline is wired.
 - Spec artifacts (spec.md, plan.md, tasks.md) MUST be committed to the feature branch
@@ -169,7 +169,7 @@ The following gates MUST all pass before a branch is merged into `main`:
 3. Test suite — all tests pass (see Principle V).
 4. Manual Lighthouse audit — Performance ≥ 90, Accessibility ≥ 90, Best Practices ≥ 90.
 5. Cross-browser smoke test — Chrome, Firefox, and Safari (latest stable releases).
-6. Spec artifacts (`spec.md`, `plan.md`, `tasks.md`) present in `.specify/features/<slug>/`
+6. Spec artifacts (`spec.md`, `plan.md`, `tasks.md`) present in `.specify/specs/<slug>/`
    for the feature being merged (see Principle VI).
 
 Branch naming and feature branching rules are governed by Principle VI. Direct commits
@@ -202,4 +202,4 @@ each major feature cycle or every 90 days, whichever comes first.
 **Guidance file:** For runtime agent and AI-assisted development guidance, refer to
 `.specify/memory/AGENTS.md` (create if absent).
 
-**Version**: 1.1.0 | **Ratified**: 2026-08-13 | **Last Amended**: 2026-10-13
+**Version**: 1.1.1 | **Ratified**: 2026-08-13 | **Last Amended**: 2026-10-13

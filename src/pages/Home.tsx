@@ -15,7 +15,7 @@ import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
 import type { Experience, TechStackItem, Certificate, Widget, TechCategory } from '../utils/types';
 
-const STORAGE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/';
+const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
 
 const Home = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -315,7 +315,7 @@ const Home = () => {
   );
 
   return (
-    <a.div className="landing-page" style={spring}>
+    <a.div className="landing-page" role="main" style={spring}>
       <div className="top-layout">
         <div className="top-left">
           <section className="hero-section">

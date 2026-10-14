@@ -3,7 +3,7 @@ import { useSprings, animated } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { Loader2 } from 'lucide-react';
 
-const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/photo-self/';
+const BASE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/photo-self/`;
 
 const PHOTOS = [
   `${BASE}photo-2.webp`,
@@ -97,7 +97,7 @@ export default function PhotoCarousel({ photos, interval, photoPositions }: Phot
       updateSprings(false, 0);
     }, timerInterval);
     return () => clearInterval(timer);
-  }, [updateSprings, timerInterval]);
+  }, [updateSprings, timerInterval, renderedImages.length]);
 
   return (
     <div {...bind()} ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', touchAction: 'pan-y', cursor: 'grab' }}>
