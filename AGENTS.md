@@ -8,10 +8,11 @@ Personal developer portfolio with a public-facing landing page and a password-pr
 npm run dev       # start dev server at http://localhost:3000
 npm run build     # tsc -b && vite build
 npm run lint      # eslint .
+npm test          # vitest run (unit tests for routes + validation logic)
 npm run preview   # preview production build
 ```
 
-No test suite is configured.
+Tests use **Vitest** (`jsdom` environment), co-located with source as `*.test.ts(x)` under `src/`. CI (`.github/workflows/ci.yml`) runs lint, test, and build on pushes and pull requests.
 
 ## Architecture
 
@@ -29,8 +30,11 @@ src/
     supabase.ts     # Singleton supabase client (env vars VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY)
     types.ts        # All shared TypeScript interfaces (Experience, Project, Certificate, etc.)
     images.ts       # getOptimizedUrl() — converts storage URLs to Supabase image render API (WebP)
+    validations.ts  # Domain validation helpers (resume file, category name, project URL)
   styles/           # Global CSS only, no CSS Modules or Tailwind
 ```
+
+Test files are co-located as `src/**/*.test.ts(x)` (e.g. `src/routes.test.ts`, `src/utils/validations.test.ts`).
 
 ## Key Conventions
 
@@ -42,6 +46,7 @@ src/
 - **Route guard**: `/admin/*` is protected by `ProtectedRoute` which checks `supabase.auth.getSession()`. Admin uses Supabase email/password auth.
 - **Data fetching**: No dedicated data-fetching library. `Home.tsx` uses `Promise.all` over raw Supabase queries in `useEffect`. Admin pages follow the same pattern.
 - **Env vars**: Prefixed with `VITE_`. Required: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Never use `process.env`.
+- **Tests**: Co-locate tests with source as `*.test.ts(x)`; test observable behavior and mock only external boundaries (Supabase client, browser APIs). Keep the suite green before merging to `main`.
 
 ## Supabase Schema
 

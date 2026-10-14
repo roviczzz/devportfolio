@@ -26,7 +26,7 @@ const POOLS = {
 };
 
 // ─── GALLERY IMAGES ───
-const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/gallery/';
+const BASE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/gallery/`;
 
 const GALLERY_IMAGES = [
   `${BASE}IMG_7462.JPG`,
@@ -249,6 +249,7 @@ function TypingTest() {
       <input
         ref={inputRef}
         className="wc-typing-input"
+        aria-label="Typing test input"
         value={input}
         onChange={handleInput}
         onKeyDown={(e) => {
@@ -467,14 +468,14 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
   const [active, setActive] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  // Make sure active isn't out of bounds if slides prop changed
+  const clampedActive = active >= displaySlides.length ? 0 : active;
+
   const [{ x }, api] = useSpring(() => ({ x: 0 }));
 
   useEffect(() => {
-    // Make sure active isn't out of bounds if slides prop changed
-    const clampedActive = active >= displaySlides.length ? 0 : active;
-    if (clampedActive !== active) setActive(0);
     api.start({ x: -clampedActive * 100 });
-  }, [active, api, displaySlides.length]);
+  }, [api, clampedActive]);
 
   const bind = useDrag(({ active: isDragging, movement: [mx], velocity: [vx], distance: [distX] }) => {
     const width = containerRef.current?.offsetWidth || 280;
@@ -525,7 +526,7 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
         {displaySlides.map((_, i) => (
           <div
             key={i}
-            className={`dot ${active === i ? 'active' : ''}`}
+            className={`dot ${clampedActive === i ? 'active' : ''}`}
             onClick={() => setActive(i)}
             style={{ cursor: 'pointer', display: displaySlides.length > 1 ? 'block' : 'none' }}
           />

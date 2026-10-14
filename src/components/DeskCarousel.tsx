@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { getOptimizedUrl } from '../utils/images';
 import { useSpring, animated } from '@react-spring/web';
 
-const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/desk/';
+const BASE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/desk/`;
 
 const DESK_ITEMS = [
   { src: `${BASE}cat-box.webp`, alt: 'cat box' },

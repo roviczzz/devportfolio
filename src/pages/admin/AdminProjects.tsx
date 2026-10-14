@@ -10,6 +10,7 @@ import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
+import { validateProjectUrl } from '../../utils/validations';
 
 export default function AdminProjects() {
   const { showToast } = useToast();
@@ -123,6 +124,14 @@ export default function AdminProjects() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (websiteUrl && !validateProjectUrl(websiteUrl)) {
+      showToast('Website URL must be a valid https:// URL', 'error');
+      return;
+    }
+    if (sourceUrl && !validateProjectUrl(sourceUrl)) {
+      showToast('Source URL must be a valid https:// URL', 'error');
+      return;
+    }
     try {
       const payload = {
         title,

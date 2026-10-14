@@ -4,6 +4,7 @@ import { supabase } from '../../utils/supabase';
 import ImageUploader from '../../components/admin/ImageUploader';
 import type { TechStackItem, TechCategory } from '../../utils/types';
 import { useToast } from '../../hooks/useToast';
+import { validateCategoryName } from '../../utils/validations';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCode, faGripVertical, faTrash, faPen } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
@@ -12,13 +13,6 @@ import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 
 const emptyForm = { name: '', category: '', icon_url: '' };
-
-const normalizeCategoryName = (name: string) => name.trim().toLowerCase();
-
-const findCategoryByName = (categories: TechCategory[], name: string, excludeName?: string) =>
-  categories.find(
-    (c) => c.name !== excludeName && normalizeCategoryName(c.name) === normalizeCategoryName(name),
-  );
 
 export default function AdminTechStack() {
   const { showToast } = useToast();
@@ -210,17 +204,15 @@ export default function AdminTechStack() {
   const handleRenameCategory = async (catName: string) => {
     const newName = categoryDraft.trim();
     const catObj = categories.find((c) => c.name === catName);
-    if (!newName) {
-      showToast('Category name cannot be empty', 'error');
-      return;
-    }
     if (!catObj) {
       showToast('Category not found', 'error');
       cancelRename();
       return;
     }
-    if (findCategoryByName(categories, newName, catName)) {
-      showToast('A category with this name already exists', 'error');
+    const existingNames = categories.filter((c) => c.name !== catName).map((c) => c.name);
+    const validation = validateCategoryName(newName, existingNames);
+    if (!validation.valid) {
+      showToast(validation.error ?? 'Invalid category name', 'error');
       return;
     }
     try {
