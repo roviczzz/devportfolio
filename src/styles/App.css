@@ -517,6 +517,10 @@ body {
   .two-col, .top-layout {
     display: contents;
   }
+  /* Two-col collapses to display: contents at this breakpoint, removing the grid gap — restore spacing between project entries */
+  .projects-section .list-item.clickable + .list-item.clickable {
+    margin-top: 12px;
+  }
   .hero-section {
     flex-direction: column;
     text-align: center;
