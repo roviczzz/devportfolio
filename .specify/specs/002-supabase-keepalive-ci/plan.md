@@ -8,7 +8,7 @@
 
 Establish automated maintenance for Supabase Free Tier projects via a scheduled GitHub Actions workflow (`wake-up-supabase.yml`) to prevent project auto-pausing after 7 days of inactivity, establish continuous integration quality gates (`ci.yml`), install and configure Vitest with automated unit tests for routes and validations, and perform a comprehensive repository cleanup purging dead code, orphaned assets (including a 2.4 MB `.har` dump), obsolete CI configs (`.gitlab-ci.yml`), and legacy root planning docs (`plan.md`).
 
-The keepalive action uses a zero-dependency Python 3 runner on `ubuntu-latest` supporting dual secret configuration modes: either individual secrets (`SUPABASE_URL` + `SUPABASE_ANON_KEY`) or a multi-project JSON array (`SUPABASE_PROJECTS_JSON`). It pings the PostgREST root (`/rest/v1/`) and GoTrue Auth (`/auth/v1/health`) endpoints daily at 06:00 UTC and supports manual dispatch (`workflow_dispatch`). Concurrently, the CI workflow automates `npm run lint`, `npm test`, and `npm run build` on pushes and pull requests.
+The keepalive action uses a zero-dependency Python 3 runner on `ubuntu-latest` supporting dual secret configuration modes: either individual secrets (`SUPABASE_URL` + `SUPABASE_ANON_KEY`) or a multi-project JSON array (`SUPABASE_PROJECTS_JSON`). It pings a PostgREST table read (`/rest/v1/<table>?select=*&limit=1`, default `about` — amended 2026-10-14 after Supabase deprecated public-key access to the `/rest/v1/` OpenAPI root) and the GoTrue Auth (`/auth/v1/health`) endpoint daily at 06:00 UTC and supports manual dispatch (`workflow_dispatch`). Concurrently, the CI workflow automates `npm run lint`, `npm test`, and `npm run build` on pushes and pull requests.
 
 ## Technical Context
 

@@ -19,17 +19,21 @@ jobs:
           SUPABASE_PROJECTS_JSON: ${{ secrets.SUPABASE_PROJECTS_JSON }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_TABLE: ${{ secrets.SUPABASE_TABLE }}
         run: |
           python3 - <<'PY'
           import json
           import os
+          import re
           import sys
           import urllib.error
           import urllib.request
 
           TIMEOUT_SECONDS = 20
           MIN_KEY_LENGTH = 20
-          ENDPOINTS = ("/rest/v1/", "/auth/v1/health")
+          DEFAULT_TABLE = "about"
+          TABLE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+          AUTH_ENDPOINT = "/auth/v1/health"
 
 
           def fail(message):
@@ -106,8 +110,22 @@ jobs:
                       has_error = True
                       continue
 
+                  table = str(
+                      project.get("table")
+                      or os.environ.get("SUPABASE_TABLE", "")
+                      or DEFAULT_TABLE
+                  ).strip()
+                  if not TABLE_PATTERN.match(table):
+                      print(
+                          f"FAIL {name}: invalid 'table' name {table!r} "
+                          "(must match [A-Za-z_][A-Za-z0-9_]*)"
+                      )
+                      has_error = True
+                      continue
+
                   print(f"Checking project '{name}' ({project_url})")
-                  for endpoint in ENDPOINTS:
+                  endpoints = (f"/rest/v1/{table}?select=*&limit=1", AUTH_ENDPOINT)
+                  for endpoint in endpoints:
                       if not probe(project_url, anon_key, endpoint):
                           has_error = True
 

@@ -26,7 +26,7 @@ const POOLS = {
 };
 
 // ─── GALLERY IMAGES ───
-const BASE = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/gallery/';
+const BASE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/gallery/`;
 
 const GALLERY_IMAGES = [
   `${BASE}IMG_7462.JPG`,
@@ -249,6 +249,7 @@ function TypingTest() {
       <input
         ref={inputRef}
         className="wc-typing-input"
+        aria-label="Typing test input"
         value={input}
         onChange={handleInput}
         onKeyDown={(e) => {

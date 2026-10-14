@@ -35,6 +35,17 @@ Implement a **dual-endpoint ping strategy**: ping both `/rest/v1/` (PostgREST ro
 - **Only `/auth/v1/health`**: The reference repo `wake-up-supabase` noted that Supabase changed inactivity detection and that calling `/rest/v1/` performs a database request. Relying exclusively on Auth health could risk pause if Supabase stops counting Auth gateway pings as database activity.
 - **Querying a specific table (e.g., `/rest/v1/about?select=id&limit=1`)**: While touching a real table guarantees a SQL query, it couples the keepalive script to a specific table name that may not exist if multiple projects or different schemas are used in `SUPABASE_PROJECTS_JSON`. The root `/rest/v1/` endpoint works universally for all Supabase projects using the standard anon key.
 
+### Update (2026-10-14, Phase 8 verification) — decision reversed
+
+Evidence gathered against the live project on 2026-10-14:
+
+- `GET /rest/v1/` with the publishable key returns `401` with header `sb-error-code: UNAUTHORIZED_INVALID_API_KEY_TYPE`. Supabase deprecated public-key access to the OpenAPI root (changelog #42949, platform-wide since March 2026). The "works universally" assumption above no longer holds.
+- Gateway-rejected requests (`401`) never reach Postgres and do not reset the inactivity timer.
+- `/auth/v1/health` returns `200` but is answered by the Auth service without querying Postgres — a green run does not prevent pausing.
+- `GET /rest/v1/about?select=*&limit=1` with the publishable key returns `200` and executes SQL (RLS evaluation runs inside the database) — verified as the probe that produces real database activity.
+
+**Revised decision**: probe `/rest/v1/{table}?select=*&limit=1` (table from per-project `table` → `SUPABASE_TABLE` → default `about`, validated against `[A-Za-z_][A-Za-z0-9_]*`) plus `/auth/v1/health`. The table-coupling concern that previously rejected this alternative is addressed by making the table configurable per project and failing fast on unknown tables.
+
 ---
 
 ## 3. Workflow Schedule and Trigger Configuration

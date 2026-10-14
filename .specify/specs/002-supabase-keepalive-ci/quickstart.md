@@ -42,12 +42,15 @@ else:
 for proj in projects:
     p_url = proj['url'].rstrip('/')
     p_key = proj['anon_key']
-    for ep in ['/rest/v1/', '/auth/v1/health']:
+    table = proj.get('table') or os.environ.get('SUPABASE_TABLE') or 'about'
+    for ep in [f'/rest/v1/{table}?select=*&limit=1', '/auth/v1/health']:
         req = urllib.request.Request(f'{p_url}{ep}', headers={'apikey': p_key, 'Authorization': f'Bearer {p_key}'})
         with urllib.request.urlopen(req, timeout=20) as res:
             print(f'✅ {ep}: {res.getcode()}')
 "
 ```
+
+> **Amendment (2026-10-14)**: The probe was changed from the PostgREST root (`/rest/v1/`) to a real table read. Supabase deprecated public-key access to the OpenAPI root (changelog #42949 — `401 UNAUTHORIZED_INVALID_API_KEY_TYPE`), and neither that 401 nor `/auth/v1/health` reaches Postgres, so they cannot reset the database inactivity timer. Default table is `about`; override per project via `table` in `SUPABASE_PROJECTS_JSON` or the optional `SUPABASE_TABLE` secret.
 
 ### Mode B: Single Project Fallback (`SUPABASE_URL` + `SUPABASE_ANON_KEY`)
 ```powershell
@@ -60,7 +63,7 @@ Run the same command above to confirm fallback resolution works.
 ### Expected Outcome
 - Console outputs:
   ```text
-  ✅ /rest/v1/: 200
+  ✅ /rest/v1/about?select=*&limit=1: 200
   ✅ /auth/v1/health: 200
   ```
 - Process exits with code `0`.
@@ -172,7 +175,7 @@ Verify that the following files do NOT exist in the repository:
 3. Dispatch the workflow manually — pick one:
    - **UI**: GitHub → `Actions` tab → select `Wake Up Supabase` in the left sidebar → `Run workflow` dropdown → choose the branch → `Run workflow`.
    - **CLI**: `gh workflow run wake-up-supabase.yml` (optionally add `--ref <branch>`).
-4. Open the triggered run and confirm the `Ping Supabase endpoints` job completes with a green status checkmark and logs `OK /rest/v1/: 200` and `OK /auth/v1/health: 200`, ending in `All Supabase keepalive probes succeeded.` and exit code `0`.
+4. Open the triggered run and confirm the `Ping Supabase endpoints` job completes with a green status checkmark and logs `OK /rest/v1/about?select=*&limit=1: 200` and `OK /auth/v1/health: 200`, ending in `All Supabase keepalive probes succeeded.` and exit code `0`.
 5. Verify the log never prints the anon key (FR-003).
 
 ### CI Workflow (`ci.yml`)

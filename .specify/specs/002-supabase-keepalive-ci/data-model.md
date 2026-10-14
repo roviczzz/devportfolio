@@ -13,6 +13,7 @@ Represents a configured Supabase project target provided via GitHub repository s
 | `name` | `string` | No | Human-readable label for the project in logs | Defaults to `project-{index}` or `default` if omitted. Must not contain sensitive tokens. |
 | `url` | `string` | Yes | Supabase base project URL | Must be a valid absolute URL with `https://` scheme. Trailing slash is stripped before appending subpaths. |
 | `anon_key` | `string` | Yes | Supabase public anonymous or publishable key | Non-empty string (>= 20 chars). Must NEVER be logged. Must be an `anon` or publishable key, never `service_role`. |
+| `table` | `string` | No | Table probed by the keepalive table read | Defaults to `SUPABASE_TABLE` secret, then `about`. Must match `[A-Za-z_][A-Za-z0-9_]*` (fail-fast otherwise). |
 
 #### Example
 ```json
@@ -60,7 +61,7 @@ Represents an individual HTTP probe target executed against a configured Supabas
 
 | Field | Type | Description |
 |---|---|---|
-| `endpoint_path` | `string` | Subpath appended to `url` (`/rest/v1/` or `/auth/v1/health`) |
+| `endpoint_path` | `string` | Subpath appended to `url` (`/rest/v1/{table}?select=*&limit=1` or `/auth/v1/health`) |
 | `method` | `string` | HTTP verb (`GET`) |
 | `headers` | `Record<string, string>` | `{"apikey": anon_key, "Authorization": "Bearer " + anon_key}` |
 | `timeout_seconds` | `number` | Per-request timeout limit (20 seconds) |

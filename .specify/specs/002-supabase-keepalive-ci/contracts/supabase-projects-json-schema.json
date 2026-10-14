@@ -21,6 +21,11 @@
         "type": "string",
         "minLength": 20,
         "description": "Supabase public anon or publishable key. Never use the service_role key."
+      },
+      "table": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "description": "Optional table probed by the keepalive (GET /rest/v1/{table}?select=*&limit=1). Defaults to the SUPABASE_TABLE secret, then 'about'."
       }
     },
     "required": ["url", "anon_key"],

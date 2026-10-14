@@ -24,9 +24,10 @@ The workflow supports dual configuration modes supplied via GitHub repository se
 
 | Variable | Source | Required | Description |
 |---|---|---|---|
-| `SUPABASE_PROJECTS_JSON` | `${{ secrets.SUPABASE_PROJECTS_JSON }}` | Conditional | JSON string array of `{name, url, anon_key}` objects. |
+| `SUPABASE_PROJECTS_JSON` | `${{ secrets.SUPABASE_PROJECTS_JSON }}` | Conditional | JSON string array of `{name, url, anon_key, table?}` objects. |
 | `SUPABASE_URL` | `${{ secrets.SUPABASE_URL }}` | Conditional | Fallback: single project URL (e.g. `https://xyz.supabase.co`). |
 | `SUPABASE_ANON_KEY` | `${{ secrets.SUPABASE_ANON_KEY }}` | Conditional | Fallback: single project anon or publishable key. |
+| `SUPABASE_TABLE` | `${{ secrets.SUPABASE_TABLE }}` | No | Optional table override for the single-secret mode (default `about`). Ignored when the per-project `table` field is set. |
 
 *Requirement*: Either `SUPABASE_PROJECTS_JSON` is populated OR both `SUPABASE_URL` and `SUPABASE_ANON_KEY` are populated. If neither condition is met, the job fails immediately.
 
@@ -61,16 +62,17 @@ else:
 For each configured project:
 1. Normalize URL: strip trailing slashes (`url.rstrip('/')`).
 2. Validate non-empty URL and `anon_key` (>= 20 chars).
-3. Ping PostgREST root (`/rest/v1/`) with headers:
+3. Resolve the probe table: per-project `table` field → `SUPABASE_TABLE` env → default `about`. Reject names not matching `[A-Za-z_][A-Za-z0-9_]*` with a fail-fast error (prevents path injection).
+4. Ping the PostgREST table read (`/rest/v1/{table}?select=*&limit=1`) with headers:
    - `apikey: {anon_key}`
    - `Authorization: Bearer {anon_key}`
-4. Ping GoTrue Auth Health (`/auth/v1/health`) with headers:
-   - `apikey: {anon_key}`
-   - `Authorization: Bearer {anon_key}`
-5. If both return status $200 \le \text{status} < 300$, report success for the project.
-6. If any status $\ge 300$, network timeout, or connection refusal occurs:
+5. Ping GoTrue Auth Health (`/auth/v1/health`) with the same headers.
+6. If both return status $200 \le \text{status} < 300$, report success for the project.
+7. If any status $\ge 300$, network timeout, or connection refusal occurs:
    - Log descriptive error without leaking secret tokens.
    - Record job-level error (`has_error = True`).
+
+> **Amendment (2026-10-14)**: The original contract probed the PostgREST root (`/rest/v1/`). Supabase deprecated public-key access to the OpenAPI root (changelog #42949), so that probe returns `401 UNAUTHORIZED_INVALID_API_KEY_TYPE` and never reaches Postgres. A table read executes SQL (RLS evaluation) and is the probe that actually resets the inactivity timer.
 
 ### Step 3: Exit Status
 - If `has_error == False`: Exit code `0` (GitHub Actions displays green success).

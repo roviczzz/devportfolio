@@ -1,5 +1,6 @@
-const SUPABASE_OBJECT = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/object/public/portfolio-assets/';
-const SUPABASE_RENDER = 'https://wiwqbkijdzfyndyvmpky.supabase.co/storage/v1/render/image/public/portfolio-assets/';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_OBJECT = `${SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
+const SUPABASE_RENDER = `${SUPABASE_URL}/storage/v1/render/image/public/portfolio-assets/`;
 
 export function getOptimizedUrl(url: string, width: number, height?: number, quality = 75, resizeType = 'cover'): string {
   if (!url.startsWith(SUPABASE_OBJECT)) return url;

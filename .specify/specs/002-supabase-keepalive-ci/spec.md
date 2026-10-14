@@ -20,6 +20,8 @@
 
 > **Post-clarification refinements (2026-10-13)**: FR-005 was widened from a single PostgREST ping to a dual-endpoint probe (`/rest/v1/` + `/auth/v1/health`); FR-010/FR-013 now include `npm test` in the CI pipeline; FR-009/SC-005 were extended to unused starter assets (`public/vite.svg`, `src/assets/react.svg`) and the empty `src/data/`. The answers above are retained as the original decision record.
 
+> **Post-implementation amendment (2026-10-14, Phase 8 verification)**: The PostgREST root probe (`/rest/v1/`) now returns `401 UNAUTHORIZED_INVALID_API_KEY_TYPE` for anon/publishable keys — Supabase deprecated public-key access to the OpenAPI root (changelog #42949). Gateway-rejected requests and `/auth/v1/health` never reach Postgres, so neither resets the database inactivity timer. FR-005 was amended to probe a real table read (`/rest/v1/<table>?select=*&limit=1`, default `about`, overridable per project) plus `/auth/v1/health`; the answers above are retained as the original decision record.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Supabase Project Stays Active Automatically (Priority: P1)
@@ -28,11 +30,11 @@ As a developer maintaining the portfolio on Supabase's free tier, I need the Sup
 
 **Why this priority**: Supabase automatically pauses free-tier projects after approximately 7 days of inactivity. A paused project causes data-fetching failures for every portfolio visitor until manually reactivated, which is a hard availability failure.
 
-**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes and sends authenticated HTTP requests to both the PostgREST root (`/rest/v1/`) and the GoTrue auth-health endpoint (`/auth/v1/health`), each receiving a 2xx response, with the job exiting with code 0. This alone prevents the pausing problem.
+**Independent Test**: Can be fully tested by verifying that the scheduled workflow executes and sends authenticated HTTP requests to both a PostgREST table read (`/rest/v1/<table>?select=*&limit=1`) and the GoTrue auth-health endpoint (`/auth/v1/health`), each receiving a 2xx response, with the job exiting with code 0. This alone prevents the pausing problem.
 
 **Acceptance Scenarios**:
 
-1. **Given** the Supabase project has been inactive for 6 days, **When** the daily scheduled workflow runs at 06:00 UTC, **Then** successful authenticated pings are sent to both `/rest/v1/` and `/auth/v1/health`, each returning a 2xx response, and the inactivity timer resets to zero.
+1. **Given** the Supabase project has been inactive for 6 days, **When** the daily scheduled workflow runs at 06:00 UTC, **Then** successful authenticated pings are sent to both `/rest/v1/<table>?select=*&limit=1` and `/auth/v1/health`, each returning a 2xx response, and the inactivity timer resets to zero.
 2. **Given** neither the individual secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) nor the multi-project secret (`SUPABASE_PROJECTS_JSON`) are configured, **When** the workflow runs, **Then** the job fails with a clear human-readable error message explaining the missing credentials and how to configure them.
 3. **Given** the Supabase URL or anon key in the secret is malformed, **When** the workflow runs, **Then** the job fails with a descriptive error pointing to the misconfigured project, not a generic network error.
 
@@ -115,7 +117,7 @@ As a developer, I need an automated test suite powered by Vitest to verify route
 - **FR-002**: The workflow MUST support manual triggering via `workflow_dispatch` so developers can validate configuration without waiting for the next scheduled run.
 - **FR-003**: The workflow MUST read Supabase project credentials exclusively from GitHub Actions secrets (never hardcoded), supporting either individual repository secrets (`SUPABASE_URL` and `SUPABASE_ANON_KEY`) or a JSON array secret (`SUPABASE_PROJECTS_JSON`), and MUST NOT print secret values in logs.
 - **FR-004**: The workflow MUST exit with a non-zero code and print a specific, human-readable error if credentials are absent, the JSON is malformed, or any pinged project returns a non-2xx response.
-- **FR-005**: The keepalive MUST, for each configured project, send authenticated GET requests to the PostgREST root endpoint (`/rest/v1/`) and the GoTrue auth-health endpoint (`/auth/v1/health`), passing the anon/publishable key via `apikey` and `Authorization: Bearer <key>` headers as established by `wake-up-supabase`. Both requests MUST be treated as activity probes; the PostgREST root guarantees real database activity resets the inactivity timer, and the auth-health probe adds resilience if Supabase changes its activity tracking.
+- **FR-005**: The keepalive MUST, for each configured project, send authenticated GET requests to a PostgREST table read (`/rest/v1/<table>?select=*&limit=1`, where `<table>` resolves from the optional per-project `table` field in `SUPABASE_PROJECTS_JSON`, then the optional `SUPABASE_TABLE` secret, defaulting to `about`) and the GoTrue auth-health endpoint (`/auth/v1/health`), passing the anon/publishable key via `apikey` and `Authorization: Bearer <key>` headers. Table names MUST match `[A-Za-z_][A-Za-z0-9_]*` and fail fast otherwise. Both requests MUST be treated as activity probes; the table read guarantees real database activity (PostgREST executes SQL with RLS evaluation) that resets the inactivity timer, and the auth-health probe adds resilience if Supabase changes its activity tracking. The PostgREST root (`/rest/v1/`) MUST NOT be probed with public keys — Supabase deprecated public-key access to the OpenAPI root (changelog #42949).
 - **FR-006**: The codebase MUST pass `npm run lint` with zero errors and zero warnings after the cleanup phase.
 - **FR-007**: The codebase MUST pass `tsc -b && vite build` with zero TypeScript diagnostics after the cleanup phase.
 - **FR-008**: All route definitions MUST reference component files that exist and export the expected default export.
