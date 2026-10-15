@@ -74,7 +74,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         WebkitBackdropFilter: 'blur(20px)',
         border: `1px solid ${c.border}`,
         boxShadow: '0 4px 20px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.06)',
-        fontFamily: "'Inter', -apple-system, sans-serif",
+        fontFamily: "'Geist', -apple-system, sans-serif",
         fontSize: '0.875rem',
         fontWeight: 500,
         color: '#1d1d1f',
