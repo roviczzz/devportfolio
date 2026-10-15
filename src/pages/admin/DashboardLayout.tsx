@@ -12,6 +12,7 @@ const navItems = [
   { to: '/admin/widgets', label: 'Widgets' },
   { to: '/admin/projects', label: 'Projects' },
   { to: '/admin/resume', label: 'Resume' },
+  { to: '/admin/social-links', label: 'Social Links' },
 ];
 
 export default function DashboardLayout() {

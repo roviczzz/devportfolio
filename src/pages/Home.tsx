@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTransition, useSpring, a } from '@react-spring/web';
 import { MapPin, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
+import { mountGlyphField, isGlyphFieldSupported } from 'asciify-engine/field';
 import { getOptimizedUrl } from '../utils/images';
 import cmdk, { filterItems, getItemIndex } from 'react-cmdk';
 import 'react-cmdk/dist/cmdk.css';
@@ -13,7 +14,7 @@ import PhotoCarousel from '../components/PhotoCarousel';
 import SpringButton from '../components/SpringButton';
 import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
-import type { Experience, TechStackItem, Certificate, Widget, TechCategory } from '../utils/types';
+import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink } from '../utils/types';
 
 const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
 
@@ -29,11 +30,51 @@ const Home = () => {
   const [techCategories, setTechCategories] = useState<TechCategory[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
   const [widgets, setWidgets] = useState<Widget[]>([]);
   const [resumeUrl, setResumeUrl] = useState('');
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
   const [dataReady, setDataReady] = useState(false);
   const [ready, setReady] = useState(false);
+  const [fieldActive, setFieldActive] = useState(false);
+  const fieldCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = fieldCanvasRef.current;
+    if (!canvas || !isGlyphFieldSupported()) return;
+    let cancelled = false;
+    let field: ReturnType<typeof mountGlyphField> | null = null;
+    try {
+      field = mountGlyphField(canvas, {
+        scene: 'flow',
+        charset: ' .,:-+ROVICRODRIGUEZ',
+        font: 'Geist, Arial, sans-serif',
+        cellSize: 13, cellAspect: 0.8,
+        color: 'ink', ink: '#171717', shade: 1,
+        vignette: 0.35,
+        hover: 'fluid',
+        fluid: { radius: 0.09, refraction: 0.04, glow: 0.7 },
+        background: '#e8e8e3',
+        speed: 1,
+        label: 'ROVIC RODRIGUEZ drawn as a flowing ASCII character field',
+      });
+    } catch {
+      return;
+    }
+    const mountedField = field;
+    mountedField.ready.then(() => {
+      if (!cancelled) setFieldActive(true);
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      mountedField.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (fieldActive) document.body.classList.add('field-active');
+    return () => { document.body.classList.remove('field-active'); };
+  }, [fieldActive]);
 
   useEffect(() => {
     Promise.all([
@@ -57,6 +98,9 @@ const Home = () => {
       }),
       supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
         if (data) setWidgets(data as Widget[]);
+      }),
+      supabase.from('social_links').select('*').order('sort_order').then(({ data }) => {
+        if (data) setSocialLinks(data as SocialLink[]);
       }),
       supabase.from('resume').select('url').limit(1).maybeSingle().then(({ data }) => {
         if (data?.url) setResumeUrl(data.url);
@@ -279,17 +323,31 @@ const Home = () => {
     </>
   );
 
-  const projectsContent = projects.length > 0 ? projects.slice(0, 4).map((project) => (
-    <div
-      key={project.id}
-      className="list-item clickable"
-      onClick={() => setSelectedProject(project)}
-    >
-      <h3 className="item-title">{project.title}</h3>
-      <p className="item-meta">{project.role}</p>
-      <p className="item-desc">{project.desc}</p>
-    </div>
-  )) : (
+  const projectsContent = projects.length > 0 ? projects.slice(0, 4).map((project) => {
+    const thumb = project.images?.filter(Boolean)[0];
+    return (
+      <div
+        key={project.id}
+        className={`list-item clickable${thumb ? ' has-thumb' : ''}`}
+        onClick={() => setSelectedProject(project)}
+      >
+        {thumb && (
+          <img
+            src={getOptimizedUrl(thumb, 120, 120)}
+            alt=""
+            className="project-thumb"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
+        <div className="project-item-text">
+          <h3 className="item-title">{project.title}</h3>
+          <p className="item-meta">{project.role}</p>
+          <p className="item-desc">{project.desc}</p>
+        </div>
+      </div>
+    );
+  }) : (
     <>
       <div className="list-item clickable" onClick={() => setSelectedProject(PROJECTS_FALLBACK[0])}>
         <h3 className="item-title">Smart Cafe</h3>
@@ -315,7 +373,11 @@ const Home = () => {
   );
 
   return (
-    <a.div className="landing-page" role="main" style={spring}>
+    <>
+      <div className="ascii-field" aria-hidden="true">
+        <canvas ref={fieldCanvasRef} />
+      </div>
+      <a.div className="landing-page" role="main" style={spring}>
       <div className="top-layout">
         <div className="top-left">
           <section className="hero-section">
@@ -429,33 +491,26 @@ const Home = () => {
         <section className="social-links-section">
           <h2 className="section-title">Social Links</h2>
           <div className="list-group">
-            <a href="mailto:rovic.rodriguez@proton.me" style={{ textDecoration: 'none' }}>
-              <div className="list-item-row">
-                <img src="/socials/email.svg" alt="Email" className="item-image" />
-                <div className="item-text-group">
-                  <h3 className="item-title">Email</h3>
-                  <p className="item-subtitle"></p>
-                </div>
-              </div>
-            </a>
-            <a href="https://github.com/roviczzz" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <div className="list-item-row">
-                <img src="/socials/github.svg" alt="Github" className="item-image" />
-                <div className="item-text-group">
-                  <h3 className="item-title">Github</h3>
-                  <p className="item-subtitle">@roviczzz</p>
-                </div>
-              </div>
-            </a>
-            <a href="https://www.linkedin.com/in/rovicrodriguez/" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
-              <div className="list-item-row">
-                <img src="/socials/linkedin.svg" alt="LinkedIn" className="item-image" />
-                <div className="item-text-group">
-                  <h3 className="item-title">Linkedin</h3>
-                  <p className="item-subtitle">https://www.linkedin.com/in/rovicrodriguez/</p>
-                </div>
-              </div>
-            </a>
+            {socialLinks.map((link) => {
+              const isMail = link.url.startsWith('mailto:');
+              return (
+                <a
+                  key={link.id}
+                  href={link.url}
+                  target={isMail ? undefined : '_blank'}
+                  rel={isMail ? undefined : 'noreferrer'}
+                  style={{ textDecoration: 'none' }}
+                >
+                  <div className="list-item-row">
+                    <img src={`/socials/${link.icon}.svg`} alt={link.name} className="item-image" />
+                    <div className="item-text-group">
+                      <h3 className="item-title">{link.name}</h3>
+                      <p className="item-subtitle">{link.subtitle || ''}</p>
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
           </div>
         </section>
       </div>
@@ -550,7 +605,8 @@ const Home = () => {
           )}
         </CommandPalette.Page>
       </CommandPalette>
-    </a.div>
+      </a.div>
+    </>
   );
 };
 

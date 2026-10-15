@@ -25,6 +25,21 @@ body {
   padding: 0;
 }
 
+/* ASCII glyph field background (asciify-engine) */
+.ascii-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.15;
+}
+
+.ascii-field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .landing-page {
   max-width: 836px;
   margin: 0 auto;
@@ -32,6 +47,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 37px;
+  position: relative;
+  z-index: 1;
 }
 
 .section-title {
@@ -761,6 +778,28 @@ body {
   background: rgba(120, 120, 128, 0.2);
 }
 
+.project-thumb {
+  width: 53px;
+  height: 53px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.list-item.clickable.has-thumb {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.project-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .section-header-row {
   display: flex;
   justify-content: space-between;
@@ -1278,3 +1317,7 @@ body {
   color: #262126;
 }
 
+/* #e8e8e3 background while the ASCII field is active; text retains standard black styling */
+body.field-active {
+  background-color: #e8e8e3;
+}

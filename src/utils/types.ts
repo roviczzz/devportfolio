@@ -41,6 +41,16 @@ export interface Resume {
   updated_at: string;
 }
 
+export interface SocialLink {
+  id: string;
+  name: string;
+  url: string;
+  subtitle: string | null;
+  icon: string;
+  sort_order: number;
+  created_at: string;
+}
+
 export interface About {
   id: string;
   content: string;

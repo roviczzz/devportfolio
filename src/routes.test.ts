@@ -26,6 +26,7 @@ import AdminAbout from './pages/admin/AdminAbout';
 import AdminWidgets from './pages/admin/AdminWidgets';
 import AdminProjects from './pages/admin/AdminProjects';
 import AdminResume from './pages/admin/AdminResume';
+import AdminSocialLinks from './pages/admin/AdminSocialLinks';
 
 const elementType = (element: ReactNode): unknown => {
   if (!isValidElement(element)) throw new Error('Expected a valid React element');
@@ -62,9 +63,9 @@ describe('route map integrity', () => {
     expect(elementType(element.props.children)).toBe(DashboardLayout);
   });
 
-  it('declares all 8 admin children (index + 7 named)', () => {
+  it('declares all 9 admin children (index + 8 named)', () => {
     const admin = routes.find((r) => r.path === '/admin');
-    expect(admin?.children).toHaveLength(8);
+    expect(admin?.children).toHaveLength(9);
 
     const children = admin?.children ?? [];
     const indexPath = children.find((c) => c.index);
@@ -81,6 +82,7 @@ describe('route map integrity', () => {
       'experiences',
       'projects',
       'resume',
+      'social-links',
       'tech-stack',
       'widgets',
     ]);
@@ -102,6 +104,7 @@ describe('route map integrity', () => {
       ['widgets', AdminWidgets],
       ['projects', AdminProjects],
       ['resume', AdminResume],
+      ['social-links', AdminSocialLinks],
     ];
 
     for (const [path, component] of expectations) {
