@@ -86,22 +86,13 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
   useEffect(() => {
     if (!project) return;
     
-    // Lock background scroll
-    const originalStyle = window.getComputedStyle(document.body).overflow;
-    document.body.style.overflow = 'hidden';
-
     // Check if content scrolls
-    const timer = setTimeout(() => {
+    const raf = requestAnimationFrame(() => {
       if (bodyRef.current && bodyRef.current.scrollHeight > bodyRef.current.clientHeight) {
         setShowHint(true);
-        setTimeout(() => setShowHint(false), 3000);
       }
-    }, 150);
-
-    return () => {
-      document.body.style.overflow = originalStyle;
-      clearTimeout(timer);
-    };
+    });
+    return () => cancelAnimationFrame(raf);
   }, [project]);
 
   if (!project) return null;
@@ -115,7 +106,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
           {allImages.length > 0 && (
             <div className="modal-images">
               {allImages[activeIdx] && (
-                <div style={{ position: 'relative', width: '100%', height: '280px', background: '#f5f5f7', borderRadius: '8px', overflow: 'hidden' }}>
+                <div style={{ position: 'relative', width: '100%', height: '280px', background: 'rgba(0, 0, 0, 0.04)', borderRadius: '8px', overflow: 'hidden' }}>
                   {!isLoaded && (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <IOSSpinner />

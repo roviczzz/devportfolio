@@ -66,16 +66,20 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, issuer
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        background: 'rgba(0,0,0,0.6)',
+        background: 'rgba(0, 0, 0, 0.5)',
         backdropFilter: 'blur(8px)',
+        WebkitBackdropFilter: 'blur(8px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        padding: '18px',
+        overflowY: 'auto',
         cursor: 'zoom-out',
       }}
       onClick={onClose}
     >
       <a.div
+        className="cert-preview-card"
         style={{
           ...contentSpring,
           display: 'flex',
@@ -83,16 +87,25 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, issuer
           alignItems: 'center',
           gap: 16,
           cursor: 'default',
+          background: 'rgba(255, 255, 255, 0.85)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          border: '1px solid rgba(0, 0, 0, 0.08)',
+          borderRadius: 16,
+          padding: '24px',
+          boxSizing: 'border-box',
+          width: 'min(90vw, 680px)',
           maxWidth: '90vw',
+          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.12)',
         }}
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
         <a.div style={{ ...headerSpring, textAlign: 'center', margin: '0 0 4px 0' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#fff', letterSpacing: '-0.3px', margin: 0 }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#171717', letterSpacing: '-0.3px', margin: 0 }}>
             {name}
           </h2>
           {issuer && (
-            <p style={{ fontSize: '14px', fontWeight: 400, color: 'rgba(255, 255, 255, 0.65)', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '14px', fontWeight: 400, color: 'rgba(60, 60, 67, 0.75)', margin: '4px 0 0 0' }}>
               {issuer}
             </p>
           )}
@@ -112,45 +125,27 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, issuer
               height: 'auto',
               maxHeight: 'min(75vh, 500px)',
               borderRadius: 12,
-              boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
               objectFit: 'contain',
               opacity: isLoaded ? 1 : 0,
               transition: 'opacity 0.2s ease-in-out',
             }}
           />
         </div>
-        <a.div style={{ ...buttonsSpring, display: 'flex', gap: 12 }}>
+        <a.div className="cert-modal-buttons" style={{ ...buttonsSpring, display: 'flex', gap: 12 }}>
           {credentialUrl && (
             <a
               href={credentialUrl}
               target="_blank"
               rel="noreferrer"
-              style={{
-                padding: '8px 20px',
-                borderRadius: 8,
-                background: '#262126',
-                color: '#fff',
-                fontSize: '13px',
-                fontWeight: 600,
-                textDecoration: 'none',
-                cursor: 'pointer',
-              }}
+              className="cert-modal-btn cert-modal-btn-primary"
             >
               View Credential
             </a>
           )}
           <button
             onClick={onClose}
-            style={{
-              padding: '8px 20px',
-              borderRadius: 8,
-              background: 'rgba(255,255,255,0.15)',
-              color: '#fff',
-              fontSize: '13px',
-              fontWeight: 500,
-              border: 'none',
-              cursor: 'pointer',
-            }}
+            className="cert-modal-btn"
           >
             Close
           </button>

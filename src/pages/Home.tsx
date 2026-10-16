@@ -131,6 +131,15 @@ const Home = () => {
     return () => clearTimeout(fallback);
   }, [dataReady]);
 
+  useEffect(() => {
+    if (selectedProject || previewCert) {
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = '';
+      };
+    }
+  }, [selectedProject, previewCert]);
+
   const spring = useSpring({
     opacity: ready ? 1 : 0,
     transform: ready ? 'translateY(0)' : 'translateY(20px)',

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useSpring, useSprings, animated } from '@react-spring/web';
+import { useSpring, useSprings, animated, to } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { getOptimizedUrl } from '../utils/images';
 
@@ -380,7 +380,7 @@ function SlidingPuzzle({ images }: { images: string[] }) {
 }
 
 // ─── SHUFFLE GALLERY ───
-function ShuffleGallery({ images: rawImages }: { images: string[] }) {
+function ShuffleGallery({ images: rawImages, isActive = true }: { images: string[]; isActive?: boolean }) {
   const images = rawImages.slice(0, 6).map(u => getOptimizedUrl(u, 200, 200));
   const [positions, setPositions] = useState<number[]>(images.map((_, i) => i));
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -397,18 +397,23 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
   }, []);
 
   useEffect(() => {
+    if (!isActive) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      return;
+    }
     intervalRef.current = setInterval(shuffleOrder, 3000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [shuffleOrder]);
+  }, [shuffleOrder, isActive]);
 
   const handleManualShuffle = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isActive) return;
     shuffleOrder();
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = setInterval(shuffleOrder, 3000);
     }
-  }, [shuffleOrder]);
+  }, [shuffleOrder, isActive]);
 
   // Map each grid index (0-5) to its animated physical position in a 3x2 grid
   const [springs] = useSprings(
@@ -419,8 +424,8 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
       const col = pos % 3;
       const row = Math.floor(pos / 3);
       return {
-        x: col * (100 / 3), // Percentage base
-        y: row * 50, // Percentage base
+        x: col * 100, // Percentage base
+        y: row * 100, // Percentage base
         config: { tension: 220, friction: 24 }
       };
     },
@@ -440,10 +445,11 @@ function ShuffleGallery({ images: rawImages }: { images: string[] }) {
             onContextMenu={(e) => e.preventDefault()}
             style={{
               position: 'absolute',
+              top: 0,
+              left: 0,
               width: 'calc(33.333% - 2.66px)', // Accounts for 2 gaps of 4px across 3 items
               height: 'calc(50% - 2px)', // Accounts for 1 gap of 4px across 2 items
-              left: x.to(val => `calc(${val}% + ${(val / (100 / 3)) * 1.33}px)`), 
-              top: y.to(val => `calc(${val}% + ${(val / 50) * 2}px)`),
+              transform: to([x, y], (px, py) => `translate3d(calc(${px}% + ${(px / 100) * 4}px), calc(${py}% + ${(py / 100) * 4}px), 0)`),
             }}
           />
         ))}
@@ -514,11 +520,11 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
       }}
     >
       <animated.div className="wc-track" style={{ transform: x.to(val => `translateX(${val}%)`) }}>
-        {displaySlides.map((slide) => (
+        {displaySlides.map((slide, idx) => (
           <div className="wc-slide" key={slide}>
             {slide === 'typing-test' && <TypingTest />}
             {slide === 'sliding-puzzle' && <SlidingPuzzle images={images} />}
-            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} />}
+            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} isActive={clampedActive === idx} />}
           </div>
         ))}
       </animated.div>
