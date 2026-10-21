@@ -4,7 +4,7 @@ import TagInput from '../../components/admin/TagInput';
 import MultiImageUploader from '../../components/admin/MultiImageUploader';
 import type { Project } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFolderOpen, faGripVertical } from '@fortawesome/free-solid-svg-icons';
+import { faFolderOpen, faGripVertical, faStar, faEye, faImage } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
 import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
@@ -208,6 +208,120 @@ export default function AdminProjects() {
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Images</label>
         <MultiImageUploader images={images} onChange={setImages} disableCrop />
+      </div>
+      {images.length > 0 && (
+        <div style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(0,0,0,0.02)', borderRadius: 6, border: '1px solid rgba(0,0,0,0.08)' }}>
+          <label className="admin-label" style={{ marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <FontAwesomeIcon icon={faImage} /> Cover Thumbnail Display
+          </label>
+          <p style={{ fontSize: '0.8rem', color: '#666', margin: '0 0 0.5rem' }}>
+            The first image is used as the cover banner on the landing page project card. Click &quot;Set Cover&quot; to change which image is shown as cover.
+          </p>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {images.map((img, idx) => {
+              const isCover = idx === 0;
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: 4,
+                    borderRadius: 6,
+                    border: isCover ? '2px solid #262126' : '1px solid rgba(0,0,0,0.15)',
+                    background: isCover ? 'rgba(38, 33, 38, 0.05)' : '#fff',
+                    position: 'relative'
+                  }}
+                >
+                  <img
+                    src={img}
+                    alt={`Project preview ${idx + 1}`}
+                    style={{ width: 70, height: 46, objectFit: 'cover', borderRadius: 4 }}
+                  />
+                  {isCover ? (
+                    <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#262126', display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <FontAwesomeIcon icon={faStar} size="xs" /> Cover
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-sm"
+                      style={{ padding: '2px 6px', fontSize: '0.7rem' }}
+                      onClick={() => {
+                        const reordered = [images[idx], ...images.filter((_, i) => i !== idx)];
+                        setImages(reordered);
+                      }}
+                    >
+                      Set Cover
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+          <label className="admin-label" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <FontAwesomeIcon icon={faEye} /> Real-Time Card Preview
+          </label>
+          <span style={{ fontSize: '0.75rem', color: '#888' }}>Landing page card appearance</span>
+        </div>
+        <div
+          style={{
+            maxWidth: 380,
+            borderRadius: 6,
+            border: '1px solid rgba(0, 0, 0, 0.12)',
+            background: 'rgba(120, 120, 128, 0.12)',
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            overflow: 'hidden',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
+          }}
+        >
+          {images[0] ? (
+            <img
+              src={images[0]}
+              alt=""
+              style={{
+                width: '100%',
+                height: 140,
+                objectFit: 'cover',
+                display: 'block',
+                borderTopLeftRadius: 5,
+                borderTopRightRadius: 5
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                height: 70,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(0,0,0,0.04)',
+                color: '#888',
+                fontSize: '0.8rem'
+              }}
+            >
+              No cover image selected
+            </div>
+          )}
+          <div style={{ padding: '12px 14px 14px', display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.35px', margin: 0, color: '#000000' }}>
+              {title || 'Project Title'}
+            </h3>
+            <p style={{ fontSize: 12, fontWeight: 500, color: 'rgba(60, 60, 67, 0.85)', margin: '1px 0 0 0' }}>
+              {role || 'Role / Metadata'}
+            </p>
+            <p style={{ fontSize: 12, fontWeight: 400, lineHeight: 1.45, color: '#646468', margin: '2px 0 0 0', whiteSpace: 'pre-wrap' }}>
+              {desc || 'Project description summary will render here...'}
+            </p>
+          </div>
+        </div>
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
         {!showWebsite ? (

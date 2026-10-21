@@ -174,6 +174,7 @@ const Home = () => {
             </div>
           ),
           keywords: [p.title, p.role],
+          label: 'View',
           onClick: () => {
             setSelectedProject(p);
             setCmdkOpen(false);
@@ -342,7 +343,7 @@ const Home = () => {
       >
         {thumb && (
           <img
-            src={getOptimizedUrl(thumb, 120, 120)}
+            src={getOptimizedUrl(thumb, 400, 240, 75)}
             alt=""
             className="project-thumb"
             loading="lazy"
