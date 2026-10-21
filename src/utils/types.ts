@@ -79,6 +79,7 @@ export interface Project {
   fullDesc: string;
   tags: string[];
   images: string[];
+  cover_position?: { x: number; y: number } | null;
   websiteUrl?: string;
   sourceUrl?: string;
   sort_order: number;

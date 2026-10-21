@@ -346,6 +346,9 @@ const Home = () => {
             src={getOptimizedUrl(thumb, 400, 240, 75)}
             alt=""
             className="project-thumb"
+            style={{
+              objectPosition: `${project.cover_position?.x ?? 50}% ${project.cover_position?.y ?? 50}%`,
+            }}
             loading="lazy"
             decoding="async"
           />

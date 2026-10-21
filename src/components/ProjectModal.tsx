@@ -34,6 +34,7 @@ export interface Project {
   fullDesc: string;
   tags: string[];
   images: string[]; // [main, sub1, sub2, sub3]
+  cover_position?: { x: number; y: number } | null;
   websiteUrl?: string;
   sourceUrl?: string;
 }
