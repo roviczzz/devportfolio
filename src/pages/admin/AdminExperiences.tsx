@@ -9,6 +9,7 @@ import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 import { useToast } from '../../hooks/useToast';
+import { guardDragStart } from '../../utils/drag';
 
 const emptyForm = { title: '', company: '', start_date: '', end_date: '', description: '', image_url: '' };
 
@@ -297,18 +298,27 @@ export default function AdminExperiences() {
               style={{
                 transform: shift ? `translateY(${shift}px)` : undefined,
                 transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
-                ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
+                ...(isDragging ? { opacity: 0 } : {}),
                 ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
               }}
-              draggable
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; setDraggedIdx(i); }}
+              draggable={editingId === null}
+              onDragStart={(e) => {
+                if (!guardDragStart(e)) return;
+                const row = (e.currentTarget as HTMLElement).querySelector('.admin-item-row') as HTMLElement || e.currentTarget;
+                if (e.dataTransfer.setDragImage) {
+                  e.dataTransfer.setDragImage(row, 24, 24);
+                }
+                e.dataTransfer.setData('text/plain', String(i));
+                e.dataTransfer.effectAllowed = 'move';
+                setTimeout(() => setDraggedIdx(i), 0);
+              }}
               onDragOver={(e) => e.preventDefault()}
             >
           <CollapsibleCard
             open={editingId === item.id ? true : undefined}
             info={
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                <span data-drag-handle style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
                   <FontAwesomeIcon icon={faGripVertical} />
                 </span>
                 {item.image_url && (

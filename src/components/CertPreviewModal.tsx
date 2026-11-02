@@ -78,24 +78,7 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, issuer
     >
       <a.div
         className="cert-preview-card"
-        style={{
-          ...contentSpring,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 16,
-          cursor: 'default',
-          background: 'rgba(255, 255, 255, 0.85)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-          border: '1px solid rgba(0, 0, 0, 0.08)',
-          borderRadius: 16,
-          padding: '24px',
-          boxSizing: 'border-box',
-          width: 'min(90vw, 680px)',
-          maxWidth: '90vw',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.12)',
-        }}
+        style={contentSpring}
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
         <a.div style={{ ...headerSpring, textAlign: 'center', margin: '0 0 4px 0' }}>

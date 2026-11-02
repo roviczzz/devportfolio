@@ -12,6 +12,7 @@ import LoadingSpinner from '../../components/admin/LoadingSpinner';
 import BannerPositionModal from '../../components/admin/BannerPositionModal';
 import { useToast } from '../../hooks/useToast';
 import { validateProjectUrl } from '../../utils/validations';
+import { guardDragStart } from '../../utils/drag';
 
 export default function AdminProjects() {
   const { showToast } = useToast();
@@ -478,15 +479,24 @@ export default function AdminProjects() {
                 ...(isDragging ? { opacity: 0 } : {}),
                 ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
               }}
-              draggable
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; setDraggedIdx(i); }}
+              draggable={!isEditing && editingId === null}
+              onDragStart={(e) => {
+                if (!guardDragStart(e)) return;
+                const row = (e.currentTarget as HTMLElement).querySelector('.admin-item-row') as HTMLElement || e.currentTarget;
+                if (e.dataTransfer.setDragImage) {
+                  e.dataTransfer.setDragImage(row, 24, 24);
+                }
+                e.dataTransfer.setData('text/plain', String(i));
+                e.dataTransfer.effectAllowed = 'move';
+                setTimeout(() => setDraggedIdx(i), 0);
+              }}
               onDragOver={(e) => e.preventDefault()}
             >
             <CollapsibleCard
               open={isEditing ? true : undefined}
               info={
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
+                  <span data-drag-handle style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '0.85rem', flexShrink: 0 }} title="Drag to reorder">
                     <FontAwesomeIcon icon={faGripVertical} />
                   </span>
                   <div className="admin-item-info">

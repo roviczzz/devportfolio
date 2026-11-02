@@ -5,6 +5,7 @@ import ImageUploader from '../../components/admin/ImageUploader';
 import type { TechStackItem, TechCategory } from '../../utils/types';
 import { useToast } from '../../hooks/useToast';
 import { validateCategoryName } from '../../utils/validations';
+import { guardDragStart } from '../../utils/drag';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCode, faGripVertical, faTrash, faPen } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
@@ -452,21 +453,25 @@ function CategoryGroup({
         marginBottom: '1.5rem',
         transform: shift ? `translateY(${shift}px)` : undefined,
         transition: draggedIdx !== null ? 'transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : undefined,
-        ...(isDragging ? { opacity: 0, position: 'relative' as const, zIndex: 10 } : {}),
+        ...(isDragging ? { opacity: 0 } : {}),
         ...(isLiveShift ? { position: 'relative' as const, zIndex: 5 } : {}),
       }}
-      draggable={isDraggable && !isEditing}
+      draggable={isDraggable && !isEditing && editingId === null}
       onDragStart={(e) => {
-        if (!isDraggable) return e.preventDefault();
+        if (!isDraggable || !guardDragStart(e)) return e.preventDefault();
+        const header = (e.currentTarget as HTMLElement).querySelector('.admin-category-header') as HTMLElement || e.currentTarget;
+        if (e.dataTransfer.setDragImage) {
+          e.dataTransfer.setDragImage(header, 24, 24);
+        }
         e.dataTransfer.setData('text/plain', String(catIdx));
         e.dataTransfer.effectAllowed = 'move';
-        onDragStarted();
+        setTimeout(() => onDragStarted(), 0);
       }}
       onDragOver={(e) => e.preventDefault()}
     >
       <h3 className="admin-category-header" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         {isDraggable && !isEditing && (
-          <span style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '1rem' }} title="Drag to reorder">
+          <span data-drag-handle style={{ cursor: 'grab', color: '#c7c7cc', fontSize: '1rem' }} title="Drag to reorder">
             <FontAwesomeIcon icon={faGripVertical} />
           </span>
         )}
