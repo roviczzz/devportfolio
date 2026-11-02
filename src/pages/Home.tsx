@@ -12,6 +12,8 @@ import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
 import PhotoCarousel from '../components/PhotoCarousel';
 import SpringButton from '../components/SpringButton';
+import ProjectPreviewCard from '../components/ProjectPreviewCard';
+import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
 import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink } from '../utils/types';
@@ -23,6 +25,7 @@ const Home = () => {
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [cmdkSearch, setCmdkSearch] = useState('');
   const [cmdkPage, setCmdkPage] = useState<'root' | 'projects' | 'certs'>('root');
+  const [cmdkSelected, setCmdkSelected] = useState(0);
 
   const [aboutData, setAboutData] = useState<import('../utils/types').About | null>(null);
   const [experiences, setExperiences] = useState<Experience[]>([]);
@@ -168,9 +171,12 @@ const Home = () => {
         items: projects.map((p) => ({
           id: p.id,
           children: (
-            <div className="cmdk-custom-item">
-              <span className="cmdk-custom-item-title">{p.title}</span>
-              <span className="cmdk-custom-item-subtitle">{p.role}</span>
+            <div className="cmdk-custom-item cmdk-project-item">
+              <div className="cmdk-project-item-text">
+                <span className="cmdk-custom-item-title">{p.title}</span>
+                <span className="cmdk-custom-item-subtitle">{p.desc}</span>
+              </div>
+              <span className="cmdk-view-label">View Project</span>
             </div>
           ),
           keywords: [p.title, p.role],
@@ -184,6 +190,11 @@ const Home = () => {
     ],
     cmdkSearch
   );
+
+  const visibleProjects = (filteredProjects[0]?.items ?? [])
+    .map((item) => projects.find((p) => p.id === item.id))
+    .filter((p): p is Project => !!p);
+  const previewProject = resolvePreviewProject(visibleProjects, cmdkSelected);
 
   const filteredCerts = filterItems(
     [
@@ -479,7 +490,7 @@ const Home = () => {
       <section className="projects-section">
         <div className="section-header-row">
           <h2 className="section-title">Projects</h2>
-          <SpringButton onClick={() => { setCmdkPage('projects'); setCmdkOpen(true); }} className="view-all-btn">
+          <SpringButton onClick={() => { setCmdkSelected(0); setCmdkPage('projects'); setCmdkOpen(true); }} className="view-all-btn">
             View All <ChevronRight className="view-all-icon" size={14} />
           </SpringButton>
         </div>
@@ -553,14 +564,20 @@ const Home = () => {
       )}
 
       <CommandPalette
-        onChangeSearch={setCmdkSearch}
+        onChangeSearch={(value: string) => {
+          setCmdkSearch(value);
+          setCmdkSelected(0);
+        }}
         onChangeOpen={(open: boolean) => {
           setCmdkOpen(open);
           if (!open) {
             setTimeout(() => setCmdkPage('root'), 300);
             setCmdkSearch('');
+            setCmdkSelected(0);
           }
         }}
+        selected={cmdkSelected}
+        onChangeSelected={setCmdkSelected}
         search={cmdkSearch}
         isOpen={cmdkOpen}
         page={cmdkPage}
@@ -569,7 +586,7 @@ const Home = () => {
           <CommandPalette.List heading="Navigation">
             <CommandPalette.ListItem
               index={0}
-              onClick={() => setCmdkPage('projects')}
+              onClick={() => { setCmdkSelected(0); setCmdkPage('projects'); }}
             >
               Search Projects
             </CommandPalette.ListItem>
@@ -583,21 +600,37 @@ const Home = () => {
         </CommandPalette.Page>
 
         <CommandPalette.Page id="projects">
-          {filteredProjects.length ? (
-            filteredProjects.map((list) => (
-              <CommandPalette.List key={list.id} heading={list.heading}>
-                {list.items.map(({ id, ...rest }) => (
-                  <CommandPalette.ListItem
-                    key={id}
-                    index={getItemIndex(filteredProjects, id)}
-                    {...rest}
-                  />
-                ))}
-              </CommandPalette.List>
-            ))
-          ) : (
-            <CommandPalette.FreeSearchAction />
-          )}
+          <div className="cmdk-projects-page">
+            <ProjectPreviewCard project={previewProject} />
+            {filteredProjects.length > 0 && (
+              <h4 className="cmdk-projects-heading px-3.5 text-gray-500 text-sm font-medium">
+                Projects
+              </h4>
+            )}
+            <div className="cmdk-projects-list-scroll" data-testid="cmdk-projects-list-scroll">
+              {filteredProjects.length ? (
+                filteredProjects.map((list) => (
+                  <CommandPalette.List key={list.id}>
+                    {list.items.map(({ id, ...rest }) => {
+                      const index = getItemIndex(filteredProjects, id);
+                      return (
+                        <CommandPalette.ListItem
+                          key={id}
+                          index={index}
+                          showType={false}
+                          onMouseEnter={() => { if (index !== cmdkSelected) setCmdkSelected(index); }}
+                          onMouseMove={() => { if (index !== cmdkSelected) setCmdkSelected(index); }}
+                          {...rest}
+                        />
+                      );
+                    })}
+                  </CommandPalette.List>
+                ))
+              ) : (
+                <CommandPalette.FreeSearchAction />
+              )}
+            </div>
+          </div>
         </CommandPalette.Page>
 
         <CommandPalette.Page id="certs">

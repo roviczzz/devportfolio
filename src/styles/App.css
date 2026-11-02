@@ -1570,3 +1570,120 @@ body {
 body.field-active {
   background-color: #f3f3e6;
 }
+
+/* CMDK project preview + trailing label */
+.cmdk-project-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.cmdk-project-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.cmdk-project-item-text .cmdk-custom-item-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmdk-view-label {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b7280;
+}
+/* Projects page is a flex column: fixed preview slot on top, scrollable list below. */
+.command-palette .overflow-y-auto:has(> .cmdk-projects-page) {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.cmdk-projects-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 360px;
+  overflow: hidden;
+}
+.cmdk-preview-slot {
+  flex-shrink: 0;
+  height: 112px;
+  padding: 8px 12px;
+  overflow: hidden;
+  background: #fff;
+}
+.cmdk-projects-heading {
+  flex-shrink: 0;
+  padding: 4px 22px;
+  background: #fff;
+  text-align: left;
+}
+.cmdk-projects-list-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+}
+.cmdk-preview-card {
+  display: flex;
+  gap: 12px;
+  height: 96px;
+  padding: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  will-change: transform, opacity;
+}
+.cmdk-preview-cover {
+  width: 120px;
+  height: 100%;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.cmdk-preview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.cmdk-preview-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+.cmdk-preview-desc {
+  font-size: 11px;
+  color: #6b7280;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cmdk-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.cmdk-preview-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #374151;
+}
+@media (max-width: 600px) {
+  .cmdk-preview-cover { width: 80px; }
+  .cmdk-preview-tags { display: none; }
+}
