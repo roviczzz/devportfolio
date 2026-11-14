@@ -10,6 +10,7 @@ const CommandPalette = (cmdk as any).default || cmdk; // eslint-disable-line @ty
 import ProjectModal, { type Project } from '../components/ProjectModal';
 import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
+import GithubContributions from '../components/GithubContributions';
 import PhotoCarousel from '../components/PhotoCarousel';
 import SpringButton from '../components/SpringButton';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
@@ -432,10 +433,11 @@ const Home = () => {
         <div className="top-right hero-widgets">
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
-              <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
+              <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
                 {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
+                {w.type === 'github' && <GithubContributions />}
               </div>
               <p className="widget-label">{w.name}</p>
             </div>

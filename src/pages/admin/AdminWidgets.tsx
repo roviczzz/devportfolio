@@ -15,6 +15,7 @@ import PhotoPositionModal from '../../components/admin/PhotoPositionModal';
 import DeskCarousel from '../../components/DeskCarousel';
 import WidgetCarousel from '../../components/WidgetCarousel';
 import PhotoCarousel from '../../components/PhotoCarousel';
+import GithubContributions from '../../components/GithubContributions';
 
 export default function AdminWidgets() {
   const { showToast } = useToast();
@@ -344,6 +345,7 @@ export default function AdminWidgets() {
           <option value="desk">Desk</option>
           <option value="interactives">Interactables</option>
           <option value="photo">Photo Gallery</option>
+          <option value="github">GitHub Contributions</option>
         </select>
       </div>
       {formType && cfgTypeFields()}
@@ -529,10 +531,11 @@ export default function AdminWidgets() {
           <div className="top-right hero-widgets">
             {items.filter(w => w.is_enabled).map((w) => (
               <div className="widget-wrapper" key={w.id}>
-                <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}`}>
+                <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
                   {w.type === 'desk' && <DeskCarousel />}
                   {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} slides={w.config?.slides as string[]} />}
                   {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
+                  {w.type === 'github' && <GithubContributions />}
                 </div>
                 <p className="widget-label">{w.name}</p>
               </div>
