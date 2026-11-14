@@ -226,6 +226,151 @@ body {
   object-fit: cover;
 }
 
+/* GitHub contributions widget */
+.github-widget {
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 12px 14px;
+}
+
+.gh-widget {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--kw-fuji-white);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.gh-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gh-user {
+  font-size: 11px;
+  color: var(--kw-fuji-white);
+  text-decoration: none;
+}
+
+.gh-user:hover {
+  color: var(--kw-carp-yellow);
+}
+
+.gh-total {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kw-carp-yellow);
+}
+
+.gh-months {
+  display: grid;
+  grid-template-columns: repeat(26, 7px);
+  column-gap: 2px;
+  height: 8px;
+  margin-left: 18px;
+}
+
+.gh-month {
+  font-size: 7px;
+  line-height: 8px;
+  color: var(--kw-fuji-gray);
+  white-space: nowrap;
+}
+
+.gh-body {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.gh-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 7px);
+  row-gap: 2px;
+  width: 14px;
+  flex: none;
+}
+
+.gh-weekday {
+  font-size: 6px;
+  line-height: 7px;
+  text-align: right;
+  color: var(--kw-fuji-gray);
+}
+
+.gh-grid {
+  display: grid;
+  grid-template-columns: repeat(26, 7px);
+  grid-template-rows: repeat(7, 7px);
+  grid-auto-flow: column;
+  gap: 2px;
+}
+
+.gh-cell {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(220, 215, 186, 0.06);
+}
+
+.gh-level-1 {
+  background: color-mix(in srgb, var(--kw-spring-green) 25%, transparent);
+}
+
+.gh-level-2 {
+  background: color-mix(in srgb, var(--kw-spring-green) 45%, transparent);
+}
+
+.gh-level-3 {
+  background: color-mix(in srgb, var(--kw-spring-green) 70%, transparent);
+}
+
+.gh-level-4 {
+  background: var(--kw-spring-green);
+}
+
+.gh-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.gh-stat {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.gh-stat-value {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--kw-fuji-white);
+}
+
+.gh-stat-label {
+  font-size: 6px;
+  color: var(--kw-fuji-gray);
+}
+
+.gh-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 6px;
+  color: var(--kw-fuji-gray);
+}
+
+.gh-legend .gh-cell {
+  width: 6px;
+  height: 6px;
+}
+
 /* Photo Widget Loading Skeleton */
 .photo-widget-skeleton {
   position: absolute;
