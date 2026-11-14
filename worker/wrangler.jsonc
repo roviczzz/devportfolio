@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "devportfolio-contributions",
+  "main": "index.mjs",
+  "compatibility_date": "2025-11-01",
+  "vars": {
+    "GITHUB_USERNAME": "roviczzz"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CONTRIBUTIONS",
+      "id": "37af211ce3fa43b79892be1b626705b0"
+    }
+  ],
+  "triggers": {
+    "crons": ["17 5 * * *"]
+  }
+}
