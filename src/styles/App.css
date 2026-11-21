@@ -18,9 +18,10 @@
 }
 
 body {
-  background-color: #f5f5f7; /* iOS Light theme background typically */
+  background-color: #ffffff;
   color: #1d1d1f;
-  font-family: 'Geist', 'SF Pro Icons', 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
+  font-family: 'Geist', 'Inter', sans-serif;
+  font-size: 15px;
   font-weight: 500;
   margin: 0;
   padding: 0;
@@ -138,7 +139,7 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   transition: all 0.2s;
@@ -236,8 +237,8 @@ body {
 .gh-widget {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -253,7 +254,7 @@ body {
 }
 
 .gh-user {
-  font-size: 11px;
+  font-size: 15px;
   color: var(--kw-fuji-white);
   text-decoration: none;
 }
@@ -263,58 +264,36 @@ body {
 }
 
 .gh-total {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--kw-carp-yellow);
 }
 
 .gh-months {
   display: grid;
-  grid-template-columns: repeat(26, 7px);
+  grid-template-columns: repeat(18, 12px);
   column-gap: 2px;
   height: 8px;
-  margin-left: 18px;
 }
 
 .gh-month {
-  font-size: 7px;
+  font-size: 12px;
   line-height: 8px;
   color: var(--kw-fuji-gray);
   white-space: nowrap;
 }
 
-.gh-body {
-  display: flex;
-  gap: 4px;
-  align-items: flex-start;
-}
-
-.gh-weekdays {
-  display: grid;
-  grid-template-rows: repeat(7, 7px);
-  row-gap: 2px;
-  width: 14px;
-  flex: none;
-}
-
-.gh-weekday {
-  font-size: 6px;
-  line-height: 7px;
-  text-align: right;
-  color: var(--kw-fuji-gray);
-}
-
 .gh-grid {
   display: grid;
-  grid-template-columns: repeat(26, 7px);
-  grid-template-rows: repeat(7, 7px);
+  grid-template-columns: repeat(18, 12px);
+  grid-template-rows: repeat(7, 12px);
   grid-auto-flow: column;
   gap: 2px;
 }
 
 .gh-cell {
-  width: 7px;
-  height: 7px;
+  width: 12px;
+  height: 12px;
   border-radius: 2px;
   background: rgba(220, 215, 186, 0.06);
 }
@@ -333,42 +312,6 @@ body {
 
 .gh-level-4 {
   background: var(--kw-spring-green);
-}
-
-.gh-stats {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.gh-stat {
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-}
-
-.gh-stat-value {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--kw-fuji-white);
-}
-
-.gh-stat-label {
-  font-size: 6px;
-  color: var(--kw-fuji-gray);
-}
-
-.gh-legend {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 6px;
-  color: var(--kw-fuji-gray);
-}
-
-.gh-legend .gh-cell {
-  width: 6px;
-  height: 6px;
 }
 
 /* Photo Widget Loading Skeleton */
@@ -542,8 +485,9 @@ body {
 
 /* About */
 .about-text {
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 2;
   color: #1d1d1f;
   max-width: 552px;
   white-space: pre-wrap;
@@ -1555,7 +1499,7 @@ body {
   color: var(--kw-fuji-gray);
   margin: 0;
   font-weight: 500;
-  font-family: 'Geist', sans-serif;
+  font-family: 'Geist', 'Inter', sans-serif;
 }
 
 /* ─── Experience Hover ─── */
@@ -1574,9 +1518,8 @@ body {
 
 .list-item-row .item-title {
   font-size: 14px;
-  font-weight: 500;
   color: #000000;
-  letter-spacing: -0.30px;
+  letter-spacing: -0.20px;
 }
 
 .list-item-row .item-subtitle {
@@ -1711,9 +1654,9 @@ body {
   color: #262126;
 }
 
-/* #e8e8e3 background while the ASCII field is active; text retains standard black styling */
+/* White background while the ASCII field is active; text retains standard black styling */
 body.field-active {
-  background-color: #f3f3e6;
+  background-color: #ffffff;
 }
 
 /* CMDK project preview + trailing label */

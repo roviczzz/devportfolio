@@ -52,13 +52,13 @@ const Home = () => {
       field = mountGlyphField(canvas, {
         scene: 'flow',
         charset: ' .,:-+ROVICRODRIGUEZ',
-        font: 'Geist, Arial, sans-serif',
+        font: 'Geist, Inter, sans-serif',
         cellSize: 13, cellAspect: 0.8,
         color: 'ink', ink: '#171717', shade: 1,
         vignette: 0.35,
         hover: 'fluid',
         fluid: { radius: 0.09, refraction: 0.04, glow: 0.7 },
-        background: '#e8e8e3',
+        background: '#ffffff',
         speed: 1,
         label: 'ROVIC RODRIGUEZ drawn as a flowing ASCII character field',
       });
@@ -425,7 +425,6 @@ const Home = () => {
           </section>
 
           <section className="about-section">
-            <h2 className="section-title">About</h2>
             <p className="about-text">{aboutData?.content}</p>
           </section>
         </div>
