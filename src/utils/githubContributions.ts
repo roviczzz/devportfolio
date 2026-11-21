@@ -9,18 +9,6 @@ export interface ContributionSnapshot {
   days: ContributionDay[];
 }
 
-export interface BestDay {
-  date: string;
-  count: number;
-}
-
-export interface ContributionSummary {
-  total: number;
-  currentStreak: number;
-  bestDay: BestDay | null;
-  activePercent: number;
-}
-
 const DAY_MS = 86_400_000;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -57,26 +45,6 @@ export function selectRecentDays(snapshot: ContributionSnapshot, count: number):
   return snapshot.days.slice(-count);
 }
 
-export function summarize(days: ContributionDay[]): ContributionSummary {
-  let total = 0;
-  let activeDays = 0;
-  let currentStreak = 0;
-  let bestDay: BestDay | null = null;
-
-  for (const day of days) {
-    total += day.count;
-    if (day.count > 0) activeDays++;
-    if (!bestDay || day.count >= bestDay.count) bestDay = { date: day.date, count: day.count };
-  }
-
-  for (let index = days.length - 1; index >= 0 && days[index].count > 0; index--) {
-    currentStreak++;
-  }
-
-  return {
-    total,
-    currentStreak,
-    bestDay,
-    activePercent: days.length === 0 ? 0 : Math.round((activeDays / days.length) * 100),
-  };
+export function totalContributions(days: ContributionDay[]): number {
+  return days.reduce((total, day) => total + day.count, 0);
 }

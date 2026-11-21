@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   isValidSnapshot,
   selectRecentDays,
-  summarize,
+  totalContributions,
   type ContributionDay,
   type ContributionSnapshot,
 } from './githubContributions';
@@ -68,36 +68,12 @@ describe('selectRecentDays', () => {
   });
 });
 
-describe('summarize', () => {
-  it('counts an unbroken streak through every day', () => {
-    expect(summarize(days([1, 2, 3, 4])).currentStreak).toBe(4);
-  });
-
-  it('stops the streak at the most recent zero', () => {
-    expect(summarize(days([2, 3, 0])).currentStreak).toBe(0);
-  });
-
-  it('stops the streak at an earlier zero', () => {
-    expect(summarize(days([1, 0, 2, 3])).currentStreak).toBe(2);
-  });
-
-  it('reports the most recent of tied peak days', () => {
-    const summary = summarize(days([1, 5, 2, 5]));
-    expect(summary.bestDay).toEqual({ date: addDays(START, 3), count: 5 });
-  });
-
-  it('reports zero percent for a period with no contributions', () => {
-    const summary = summarize(days([0, 0, 0]));
-    expect(summary.activePercent).toBe(0);
-    expect(summary.total).toBe(0);
-  });
-
-  it('rounds the active-day percentage to the nearest whole percent', () => {
-    expect(summarize(days([1, 0, 1])).activePercent).toBe(67);
-    expect(summarize(days([1, 0, 0])).activePercent).toBe(33);
-  });
-
+describe('totalContributions', () => {
   it('sums the supplied period', () => {
-    expect(summarize(days([1, 2, 3])).total).toBe(6);
+    expect(totalContributions(days([1, 2, 3]))).toBe(6);
+  });
+
+  it('returns zero for a period with no contributions', () => {
+    expect(totalContributions(days([0, 0, 0]))).toBe(0);
   });
 });

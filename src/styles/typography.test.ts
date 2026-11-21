@@ -13,12 +13,20 @@ const FILES = {
 
 describe('typography', () => {
   for (const [label, relativePath] of Object.entries(FILES)) {
-    it(`${label} uses Geist and no removed families`, () => {
+    it(`${label} uses Geist with Inter fallback and no removed families`, () => {
       const contents = readFileSync(join(process.cwd(), relativePath), 'utf8');
       expect(contents).toContain('Geist');
-      expect(contents).not.toMatch(/Inter/);
+      expect(contents).toContain('Inter');
       expect(contents).not.toMatch(/Rubik/);
       expect(contents).not.toMatch(/SF Pro Text/);
+      expect(contents).not.toMatch(/SF Pro Icons/);
     });
   }
+
+  it('App.css body stack drops Helvetica and Arial fallbacks', () => {
+    const contents = readFileSync(join(process.cwd(), 'src/styles/App.css'), 'utf8');
+    const body = contents.match(/body\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(body).toContain("'Geist', 'Inter', sans-serif");
+    expect(body).not.toMatch(/Helvetica|Arial|SF Pro/);
+  });
 });
