@@ -13,6 +13,7 @@ import DeskCarousel from '../components/DeskCarousel';
 import GithubContributions from '../components/GithubContributions';
 import PhotoCarousel from '../components/PhotoCarousel';
 import SpringButton from '../components/SpringButton';
+import { InteractiveHoverButton } from '../components/ui/interactive-hover-button';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
 import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
@@ -414,9 +415,11 @@ const Home = () => {
               <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
               <h2 className="hero-subtitle">{aboutData?.short_description}</h2>
               <div className="hero-btn-group">
-                <SpringButton href="mailto:rovic.rodriguez@proton.me" className="hero-btn btn-primary">
-                  Contact Me
-                </SpringButton>
+                <InteractiveHoverButton
+                  href="mailto:rovic.rodriguez@proton.me"
+                  text="Contact Me"
+                  className="hero-btn btn-primary"
+                />
                 <SpringButton href={resumeUrl || undefined} target="_blank" rel="noreferrer" className="hero-btn btn-ghost">
                   Resume
                 </SpringButton>
