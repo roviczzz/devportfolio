@@ -156,10 +156,17 @@ body {
   flex-direction: column;
 }
 
+.hero-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px 0;
+}
+
 .hero-name {
   font-size: 34px;
   font-weight: 700;
-  margin: 0 0 6px 0;
+  margin: 0;
   color: var(--text-strong);
 }
 
@@ -180,20 +187,14 @@ body {
   gap: 4px;
 }
 
-.theme-toggle-row {
-  width: 280px;
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: -6px;
-}
-
 .theme-toggle-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   background: var(--surface-card);
   border: 1px solid var(--border-glass);
   color: var(--text-primary);

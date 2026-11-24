@@ -435,7 +435,10 @@ const Home = () => {
               <img src={aboutData?.avatar_url ? getOptimizedUrl(aboutData.avatar_url, 280, 280) : `${STORAGE}profile/photo-1.webp`} alt="Rovic Rodriguez" className="hero-profile-pic" loading="eager" decoding="async" />
             </div>
             <div className="hero-info">
-              <h1 className="hero-name">Rovic Rodriguez</h1>
+              <div className="hero-name-row">
+                <h1 className="hero-name">Rovic Rodriguez</h1>
+                <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
+              </div>
               <h2 className="hero-subtitle">{aboutData?.short_description}</h2>
               <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
             </div>
@@ -447,9 +450,6 @@ const Home = () => {
         </div>
 
         <div className="top-right hero-widgets">
-          <div className="theme-toggle-row">
-            <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
-          </div>
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
