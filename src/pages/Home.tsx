@@ -16,6 +16,7 @@ import ContactLinksWidget from '../components/ContactLinksWidget';
 import SpringButton from '../components/SpringButton';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
 import TechItemBadge from '../components/TechItemBadge';
+import { Tooltip, TooltipGroup } from '../components/ui/tooltip-group';
 import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
@@ -444,37 +445,39 @@ const Home = () => {
       <div className="two-col">
         <section className="tech-stack-section">
           <h2 className="section-title">Tech Stack</h2>
-          {techStackContent || (
-            <>
-              <div className="tech-category-row">
-                <h3 className="tech-cat-inline-title">Frontend</h3>
-                <div className="tech-list-inline">
-                  <span className="tech-item">Javascript</span>
-                  <span className="tech-item">Typescript</span>
-                  <span className="tech-item">React</span>
-                  <span className="tech-item">Tailwind CSS</span>
+          <TooltipGroup>
+            {techStackContent || (
+              <>
+                <div className="tech-category-row">
+                  <h3 className="tech-cat-inline-title">Frontend</h3>
+                  <div className="tech-list-inline">
+                    <Tooltip label="Javascript" side="top"><span className="tech-item">Javascript</span></Tooltip>
+                    <Tooltip label="Typescript" side="top"><span className="tech-item">Typescript</span></Tooltip>
+                    <Tooltip label="React" side="top"><span className="tech-item">React</span></Tooltip>
+                    <Tooltip label="Tailwind CSS" side="top"><span className="tech-item">Tailwind CSS</span></Tooltip>
+                  </div>
                 </div>
-              </div>
-              <div className="tech-category-row">
-                <h3 className="tech-cat-inline-title">Backend</h3>
-                <div className="tech-list-inline">
-                  <span className="tech-item">Node.js</span>
-                  <span className="tech-item">PostgresSQL</span>
-                  <span className="tech-item">MongoDB</span>
-                  <span className="tech-item">Supabase</span>
+                <div className="tech-category-row">
+                  <h3 className="tech-cat-inline-title">Backend</h3>
+                  <div className="tech-list-inline">
+                    <Tooltip label="Node.js" side="top"><span className="tech-item">Node.js</span></Tooltip>
+                    <Tooltip label="PostgresSQL" side="top"><span className="tech-item">PostgresSQL</span></Tooltip>
+                    <Tooltip label="MongoDB" side="top"><span className="tech-item">MongoDB</span></Tooltip>
+                    <Tooltip label="Supabase" side="top"><span className="tech-item">Supabase</span></Tooltip>
+                  </div>
                 </div>
-              </div>
-              <div className="tech-category-row">
-                <h3 className="tech-cat-inline-title">DevOps</h3>
-                <div className="tech-list-inline">
-                  <span className="tech-item">DigitalOcean</span>
-                  <span className="tech-item">AWS</span>
-                  <span className="tech-item">Docker</span>
-                  <span className="tech-item">Github</span>
+                <div className="tech-category-row">
+                  <h3 className="tech-cat-inline-title">DevOps</h3>
+                  <div className="tech-list-inline">
+                    <Tooltip label="DigitalOcean" side="top"><span className="tech-item">DigitalOcean</span></Tooltip>
+                    <Tooltip label="AWS" side="top"><span className="tech-item">AWS</span></Tooltip>
+                    <Tooltip label="Docker" side="top"><span className="tech-item">Docker</span></Tooltip>
+                    <Tooltip label="Github" side="top"><span className="tech-item">Github</span></Tooltip>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </TooltipGroup>
         </section>
 
         <section className="experiences-section">

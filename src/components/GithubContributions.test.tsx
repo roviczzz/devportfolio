@@ -62,4 +62,37 @@ describe('GithubContributions month labels', () => {
       expect(labels[index].column - labels[index - 1].column).toBeGreaterThanOrEqual(2);
     }
   });
+
+  it('opens an animated tooltip with date and contribution count when hovering a contribution cell', async () => {
+    const snapshot = buildSnapshotEndingOn('2026-11-24');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => snapshot,
+      }),
+    );
+
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+
+    await act(async () => {
+      root!.render(<GithubContributions />);
+    });
+
+    vi.useFakeTimers();
+    const cell = host.querySelector<HTMLElement>('.gh-cell.gh-level-1')!;
+    expect(cell).not.toBeNull();
+
+    act(() => {
+      cell.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, clientX: 40 }));
+      vi.runAllTimers();
+    });
+
+    const tooltip = host.querySelector<HTMLElement>('[role="tooltip"]');
+    expect(tooltip).not.toBeNull();
+    expect(tooltip!.textContent).toMatch(/^\d{4}-\d{2}-\d{2}: 1 contribution$/);
+    vi.useRealTimers();
+  });
 });
