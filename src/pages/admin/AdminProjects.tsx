@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { supabase } from '../../utils/supabase';
 import TagInput from '../../components/admin/TagInput';
 import MultiImageUploader from '../../components/admin/MultiImageUploader';
-import type { Project } from '../../utils/types';
+import type { Project, CoverPosition } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFolderOpen, faGripVertical, faEye, faImage } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
@@ -10,6 +10,7 @@ import CollapsibleCard from '../../components/admin/CollapsibleCard';
 import ConfirmModal from '../../components/admin/ConfirmModal';
 import LoadingSpinner from '../../components/admin/LoadingSpinner';
 import BannerPositionModal from '../../components/admin/BannerPositionModal';
+import { getCoverImageStyle } from '../../components/admin/bannerPositionHelpers';
 import { useToast } from '../../hooks/useToast';
 import { validateProjectUrl } from '../../utils/validations';
 import { guardDragStart } from '../../utils/drag';
@@ -26,7 +27,7 @@ export default function AdminProjects() {
   const [fullDesc, setFullDesc] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]);
-  const [coverPosition, setCoverPosition] = useState<{ x: number; y: number } | null>(null);
+  const [coverPosition, setCoverPosition] = useState<CoverPosition | null>(null);
   const [showPositionModal, setShowPositionModal] = useState(false);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
@@ -146,7 +147,7 @@ export default function AdminProjects() {
         fullDesc,
         tags,
         images,
-        cover_position: coverPosition || { x: 50, y: 50 },
+        cover_position: coverPosition || { x: 50, y: 50, zoom: 1 },
         websiteUrl: websiteUrl || null,
         sourceUrl: sourceUrl || null,
       };
@@ -248,7 +249,7 @@ export default function AdminProjects() {
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
-                  objectPosition: `${coverPosition?.x ?? 50}% ${coverPosition?.y ?? 50}%`,
+                  ...getCoverImageStyle(coverPosition),
                   display: 'block',
                   borderTopLeftRadius: 5,
                   borderTopRightRadius: 5
@@ -276,7 +277,7 @@ export default function AdminProjects() {
                   <FontAwesomeIcon icon={faImage} size="xs" /> Adjust Display
                 </button>
               </div>
-              {coverPosition && (coverPosition.x !== 50 || coverPosition.y !== 50) && (
+              {coverPosition && (coverPosition.x !== 50 || coverPosition.y !== 50 || (coverPosition.zoom ?? 1) > 1) && (
                 <div
                   style={{
                     position: 'absolute',
@@ -290,7 +291,7 @@ export default function AdminProjects() {
                     pointerEvents: 'none'
                   }}
                 >
-                  {coverPosition.x}% / {coverPosition.y}%
+                  {coverPosition.x}% / {coverPosition.y}%{(coverPosition.zoom ?? 1) > 1 ? ` · ${(coverPosition.zoom ?? 1).toFixed(2)}x` : ''}
                 </div>
               )}
             </div>
@@ -393,8 +394,9 @@ export default function AdminProjects() {
           src={images[0]}
           initialX={coverPosition?.x ?? 50}
           initialY={coverPosition?.y ?? 50}
-          onSave={(x, y) => {
-            setCoverPosition({ x, y });
+          initialZoom={coverPosition?.zoom ?? 1}
+          onSave={(x, y, zoom) => {
+            setCoverPosition({ x, y, zoom });
             showToast('Cover display position updated', 'success');
           }}
           onClose={() => setShowPositionModal(false)}
@@ -481,6 +483,7 @@ export default function AdminProjects() {
               }}
               draggable={!isEditing && editingId === null}
               onDragStart={(e) => {
+                if (isEditing || editingId !== null) return;
                 if (!guardDragStart(e)) return;
                 const row = (e.currentTarget as HTMLElement).querySelector('.admin-item-row') as HTMLElement || e.currentTarget;
                 if (e.dataTransfer.setDragImage) {

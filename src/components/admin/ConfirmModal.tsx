@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ConfirmModalProps {
   message: string;
@@ -13,7 +14,7 @@ export default function ConfirmModal({ message, onConfirm, onCancel }: ConfirmMo
     return () => window.removeEventListener('keydown', handleKey);
   }, [onCancel]);
 
-  return (
+  return createPortal(
     <div
       onClick={onCancel}
       style={{
@@ -37,6 +38,7 @@ export default function ConfirmModal({ message, onConfirm, onCancel }: ConfirmMo
           <button type="button" className="admin-btn admin-btn-danger" onClick={onConfirm}>Delete</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -85,6 +85,15 @@ describe('ProjectPreviewCard', () => {
     expect(el.textContent).toContain('Title a');
   });
 
+  it('applies cover_position objectPosition, scale, and transformOrigin when zoomed', () => {
+    const el = render(make('a', { cover_position: { x: 25, y: 75, zoom: 1.75 } }));
+    const img = el.querySelector<HTMLImageElement>('img.cmdk-preview-cover');
+    expect(img).not.toBeNull();
+    expect(img!.style.objectPosition).toBe('25% 75%');
+    expect(img!.style.transform).toBe('scale(1.75)');
+    expect(img!.style.transformOrigin).toBe('25% 75%');
+  });
+
   it('renders immediately when reduced motion is preferred', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q }));
     const el = render(make('a'));

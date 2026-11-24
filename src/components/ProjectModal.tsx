@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Globe, Github, ArrowLeft } from 'lucide-react';
 import { useSpring, animated } from '@react-spring/web';
 import { getOptimizedUrl } from '../utils/images';
+import type { CoverPosition } from '../utils/types';
 
 const IOSSpinner = () => (
   <svg viewBox="0 0 100 100" style={{ width: 40, height: 40, animation: 'ios-spin 1s steps(12) infinite' }}>
@@ -34,7 +35,7 @@ export interface Project {
   fullDesc: string;
   tags: string[];
   images: string[]; // [main, sub1, sub2, sub3]
-  cover_position?: { x: number; y: number } | null;
+  cover_position?: CoverPosition | null;
   websiteUrl?: string;
   sourceUrl?: string;
 }

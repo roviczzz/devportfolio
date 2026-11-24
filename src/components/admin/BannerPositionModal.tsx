@@ -1,11 +1,22 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { BANNER_ASPECT_W, BANNER_ASPECT_H, clampCoordinate } from './bannerPositionHelpers';
+import { createPortal } from 'react-dom';
+import {
+  BANNER_ASPECT_W,
+  BANNER_ASPECT_H,
+  MIN_ZOOM,
+  MAX_ZOOM,
+  DEFAULT_ZOOM,
+  clampCoordinate,
+  clampZoom,
+  getCoverImageStyle,
+} from './bannerPositionHelpers';
 
 export interface BannerPositionModalProps {
   src: string;
   initialX?: number;
   initialY?: number;
-  onSave: (x: number, y: number) => void;
+  initialZoom?: number;
+  onSave: (x: number, y: number, zoom: number) => void;
   onClose: () => void;
 }
 
@@ -13,6 +24,7 @@ export default function BannerPositionModal({
   src,
   initialX = 50,
   initialY = 50,
+  initialZoom = DEFAULT_ZOOM,
   onSave,
   onClose,
 }: BannerPositionModalProps) {
@@ -20,6 +32,7 @@ export default function BannerPositionModal({
     x: clampCoordinate(initialX),
     y: clampCoordinate(initialY),
   });
+  const [zoom, setZoom] = useState(() => clampZoom(initialZoom));
   const [isDragging, setIsDragging] = useState(false);
   const dragging = useRef(false);
   const startPos = useRef({ x: 0, y: 0, posX: 50, posY: 50 });
@@ -69,7 +82,7 @@ export default function BannerPositionModal({
     }));
   };
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed',
@@ -144,7 +157,7 @@ export default function BannerPositionModal({
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              objectPosition: `${pos.x}% ${pos.y}%`,
+              ...getCoverImageStyle({ x: pos.x, y: pos.y, zoom }),
               pointerEvents: 'none',
               userSelect: 'none',
               WebkitUserSelect: 'none',
@@ -163,8 +176,43 @@ export default function BannerPositionModal({
               pointerEvents: 'none',
             }}
           >
-            {pos.x}% / {pos.y}%
+            {pos.x}% / {pos.y}%{zoom > 1 ? ` · ${zoom.toFixed(2)}x` : ''}
           </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.6rem',
+            marginTop: '0.75rem',
+            fontSize: '0.78rem',
+          }}
+        >
+          <span style={{ color: '#555', flexShrink: 0 }}>Zoom:</span>
+          <input
+            type="range"
+            aria-label="Zoom"
+            min={MIN_ZOOM}
+            max={MAX_ZOOM}
+            step={0.05}
+            value={zoom}
+            onChange={(e) => setZoom(clampZoom(Number(e.target.value)))}
+            style={{ flex: 1 }}
+          />
+          <span style={{ color: '#333', minWidth: 38, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+            {zoom.toFixed(2)}x
+          </span>
+          {zoom > 1 && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-sm"
+              style={{ fontSize: '0.72rem', padding: '2px 8px' }}
+              onClick={() => setZoom(DEFAULT_ZOOM)}
+            >
+              Reset Zoom
+            </button>
+          )}
         </div>
 
         <div
@@ -215,7 +263,7 @@ export default function BannerPositionModal({
             type="button"
             className="admin-btn admin-btn-primary"
             onClick={() => {
-              onSave(pos.x, pos.y);
+              onSave(pos.x, pos.y, zoom);
               onClose();
             }}
           >
@@ -223,6 +271,7 @@ export default function BannerPositionModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

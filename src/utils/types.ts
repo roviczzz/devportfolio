@@ -61,6 +61,13 @@ export interface About {
   updated_at: string;
 }
 
+export interface FocalPosition {
+  x: number;
+  y: number;
+}
+
+export type FocalPositionMap = Record<string, FocalPosition>;
+
 export interface Widget {
   id: string;
   name: string;
@@ -71,6 +78,12 @@ export interface Widget {
   created_at: string;
 }
 
+export interface CoverPosition {
+  x: number;
+  y: number;
+  zoom?: number;
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -79,7 +92,7 @@ export interface Project {
   fullDesc: string;
   tags: string[];
   images: string[];
-  cover_position?: { x: number; y: number } | null;
+  cover_position?: CoverPosition | null;
   websiteUrl?: string;
   sourceUrl?: string;
   sort_order: number;

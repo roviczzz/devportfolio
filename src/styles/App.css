@@ -85,16 +85,16 @@ body {
 /* Hero Section */
 .hero-section {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 18px;
 }
 
 .hero-profile-pic {
-  width: 160px;
-  height: 160px;
-  min-width: 160px;
-  min-height: 160px;
-  border-radius: 18px;
+  width: 132px;
+  height: 132px;
+  min-width: 132px;
+  min-height: 132px;
+  border-radius: 16px;
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -107,137 +107,50 @@ body {
 .hero-name {
   font-size: 34px;
   font-weight: 700;
-  margin: 0 0 4px 0;
-}
-
-.hero-location {
-  font-size: 13px;
-  font-weight: 400;
-  opacity: 0.8;
-  margin: 0 0 10px 0;
-  display: flex;
-  align-items: center;
-  gap: 3px;
+  margin: 0 0 6px 0;
 }
 
 .hero-subtitle {
-  font-size: 15px;
-  font-weight: 500;
-  margin: 0 0 18px 0;
-}
-
-.hero-btn-group {
-  display: flex;
-  gap: 11px;
-  flex-wrap: nowrap;
-}
-
-.hero-btn {
-  min-width: 120px;
-  height: 34px;
-  padding: 0 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
   font-size: 16px;
   font-weight: 500;
-  text-decoration: none;
-  transition: all 0.2s;
-  cursor: pointer;
-  border: none;
-  box-sizing: border-box;
-  white-space: nowrap;
+  margin: 0 0 10px 0;
 }
 
-.btn-primary {
-  background-color: #262126;
-  color: #ffffff;
-}
-
-.btn-primary:hover {
-  background-color: #383338;
-  color: #ffffff !important;
-}
-
-.btn-ghost,
-.hero-btn.btn-ghost {
-  background: rgba(120, 120, 128, 0.15);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #262126;
-}
-
-.btn-ghost:hover,
-.hero-btn.btn-ghost:hover {
-  background: rgba(120, 120, 128, 0.22);
-}
-
-/* Interactive hover button (plain-CSS port of the shadcn-style component) */
-.interactive-hover-button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  isolation: isolate;
-  text-align: center;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.ihb-label {
-  position: relative;
-  z-index: 1;
-  display: inline-block;
-  transition: transform 0.3s, opacity 0.3s;
-}
-
-.ihb-fill {
-  position: absolute;
-  top: 40%;
-  left: 20%;
-  z-index: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 6px;
-  background: #262126;
-  transition: all 0.3s;
-}
-
-.interactive-hover-button:hover .ihb-fill {
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  transform: scale(1.15);
-}
-
-.interactive-hover-button:hover .ihb-label {
-  transform: translateX(80%);
-  opacity: 0;
-}
-
-.ihb-hover-label {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
+.hero-location {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.75;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 0.9em;
-  color: #ffffff;
-  opacity: 0;
-  transform: translateX(100%);
-  transition: all 0.3s;
+  gap: 4px;
 }
 
-.interactive-hover-button:hover .ihb-hover-label {
-  transform: translateX(0);
-  opacity: 1;
+.links-widget {
+  width: 280px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.hero-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-heading, 'Geist', 'Inter', sans-serif);
+  font-size: 16px;
+  font-weight: 500;
+  color: #1d1d1f;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.hero-link:hover {
+  opacity: 0.65;
 }
 
 /* Widgets */
@@ -553,7 +466,7 @@ body {
 .about-text {
   font-size: 15px;
   font-weight: 400;
-  line-height: 2;
+  line-height: 1.8;
   color: #1d1d1f;
   max-width: 552px;
   white-space: pre-wrap;
@@ -661,6 +574,25 @@ body {
   border-radius: 5px;
 }
 
+.tech-item.tech-item-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.tech-item-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  display: block;
+}
+
 .tech-category-row {
   display: flex;
   gap: 16px;
@@ -681,6 +613,7 @@ body {
 .tech-list-inline {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
@@ -1103,12 +1036,19 @@ body {
   border-color: rgba(255, 255, 255, 0.3);
 }
 
-.project-thumb {
+.project-thumb-wrap {
   width: 100%;
   height: 140px;
-  object-fit: cover;
   border-radius: 5px 5px 0 0;
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.project-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .list-item.clickable.has-thumb {
@@ -1751,6 +1691,10 @@ body.field-active {
   color: #6b7280;
 }
 /* Projects page is a flex column: fixed preview slot on top, scrollable list below. */
+.command-palette .command-palette-content .h-\[450px\] {
+  height: min(680px, 85vh);
+  height: min(680px, 85dvh);
+}
 .command-palette .overflow-y-auto:has(> .cmdk-projects-page) {
   overflow: hidden;
   display: flex;
@@ -1762,7 +1706,7 @@ body.field-active {
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  max-height: 360px;
+  max-height: 100%;
   overflow: hidden;
 }
 .cmdk-preview-slot {
@@ -1794,12 +1738,18 @@ body.field-active {
   background: #fff;
   will-change: transform, opacity;
 }
-.cmdk-preview-cover {
+.cmdk-preview-cover-wrap {
   width: 120px;
   height: 100%;
   flex-shrink: 0;
-  object-fit: cover;
   border-radius: 6px;
+  overflow: hidden;
+}
+.cmdk-preview-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 .cmdk-preview-body {
   display: flex;
@@ -1837,6 +1787,10 @@ body.field-active {
   color: #374151;
 }
 @media (max-width: 600px) {
-  .cmdk-preview-cover { width: 80px; }
+  .command-palette .command-palette-content .h-\[450px\] {
+    height: min(640px, 88vh);
+    height: min(640px, 88dvh);
+  }
+  .cmdk-preview-cover-wrap { width: 80px; }
   .cmdk-preview-tags { display: none; }
 }

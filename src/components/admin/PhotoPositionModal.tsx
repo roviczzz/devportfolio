@@ -1,17 +1,25 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-
-const CONTAINER_W = 280;
-const CONTAINER_H = 190;
+import { createPortal } from 'react-dom';
 
 interface PhotoPositionModalProps {
   src: string;
   initialX: number;
   initialY: number;
+  aspectWidth?: number;
+  aspectHeight?: number;
   onSave: (x: number, y: number) => void;
   onClose: () => void;
 }
 
-export default function PhotoPositionModal({ src, initialX, initialY, onSave, onClose }: PhotoPositionModalProps) {
+export default function PhotoPositionModal({
+  src,
+  initialX,
+  initialY,
+  aspectWidth = 280,
+  aspectHeight = 190,
+  onSave,
+  onClose,
+}: PhotoPositionModalProps) {
   const [pos, setPos] = useState({ x: initialX, y: initialY });
   const dragging = useRef(false);
   const startPos = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
@@ -37,18 +45,20 @@ export default function PhotoPositionModal({ src, initialX, initialY, onSave, on
     e.preventDefault();
     const dx = e.clientX - startPos.current.x;
     const dy = e.clientY - startPos.current.y;
+    const width = containerRef.current?.clientWidth || aspectWidth;
+    const height = containerRef.current?.clientHeight || aspectHeight;
     setPos({
-      x: clamp(startPos.current.posX - (dx / CONTAINER_W) * 100),
-      y: clamp(startPos.current.posY - (dy / CONTAINER_H) * 100),
+      x: clamp(startPos.current.posX - (dx / width) * 100),
+      y: clamp(startPos.current.posY - (dy / height) * 100),
     });
-  }, []);
+  }, [aspectWidth, aspectHeight]);
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {
     dragging.current = false;
     containerRef.current?.releasePointerCapture(e.pointerId);
   }, []);
 
-  return (
+  return createPortal(
     <div
       style={{
         position: 'fixed', inset: 0, zIndex: 9999,
@@ -72,7 +82,7 @@ export default function PhotoPositionModal({ src, initialX, initialY, onSave, on
         <div
           ref={containerRef}
           style={{
-            width: '100%', height: 0, paddingBottom: `${(CONTAINER_H / CONTAINER_W) * 100}%`,
+            width: '100%', height: 0, paddingBottom: `${(aspectHeight / aspectWidth) * 100}%`,
             position: 'relative', overflow: 'hidden', borderRadius: 10,
             background: '#000', cursor: 'grab',
             touchAction: 'none',
@@ -104,12 +114,13 @@ export default function PhotoPositionModal({ src, initialX, initialY, onSave, on
         </div>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: '1rem' }}>
-          <button className="admin-btn" onClick={onClose}>Cancel</button>
-          <button className="admin-btn admin-btn-primary" onClick={() => { onSave(pos.x, pos.y); onClose(); }}>
+          <button type="button" className="admin-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="admin-btn admin-btn-primary" onClick={() => { onSave(pos.x, pos.y); onClose(); }}>
             Save Position
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

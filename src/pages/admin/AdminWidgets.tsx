@@ -2,7 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { useToast } from '../../hooks/useToast';
 import { supabase } from '../../utils/supabase';
 import { guardDragStart } from '../../utils/drag';
-import type { Widget } from '../../utils/types';
+import { shouldShowWidgetLabel, prunePositions } from '../../utils/widgets';
+import type { FocalPositionMap, Widget } from '../../utils/types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGripVertical, faEye, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { SlideDown, FadeInUp } from '../../components/admin/Animations';
@@ -16,6 +17,7 @@ import DeskCarousel from '../../components/DeskCarousel';
 import WidgetCarousel from '../../components/WidgetCarousel';
 import PhotoCarousel from '../../components/PhotoCarousel';
 import GithubContributions from '../../components/GithubContributions';
+import ContactLinksWidget from '../../components/ContactLinksWidget';
 
 export default function AdminWidgets() {
   const { showToast } = useToast();
@@ -31,9 +33,14 @@ export default function AdminWidgets() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formName, setFormName] = useState('');
   const [formType, setFormType] = useState('');
-  const [formConfig, setFormConfig] = useState('{}');
+  const [formConfig, setFormConfig] = useState<Record<string, unknown>>({});
   const [deleting, setDeleting] = useState<Widget | null>(null);
-  const [posModalUrl, setPosModalUrl] = useState<string | null>(null);
+  const [posModal, setPosModal] = useState<{
+    url: string;
+    configKey: 'galleryPositions' | 'photoPositions';
+    aspectWidth: number;
+    aspectHeight: number;
+  } | null>(null);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -102,9 +109,7 @@ export default function AdminWidgets() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    let parsed: Record<string, unknown> = {};
-    try { parsed = JSON.parse(formConfig); } catch { parsed = {}; }
-    const payload = { name: formName, type: formType, config: parsed };
+    const payload = { name: formName, type: formType, config: formConfig };
     try {
       if (editingId) {
         await supabase.from('widgets').update(payload).eq('id', editingId);
@@ -125,7 +130,7 @@ export default function AdminWidgets() {
   const handleEdit = (item: Widget) => {
     setFormName(item.name);
     setFormType(item.type);
-    setFormConfig(JSON.stringify(item.config, null, 2));
+    setFormConfig(item.config ?? {});
     setEditingId(item.id);
   };
 
@@ -148,7 +153,7 @@ export default function AdminWidgets() {
   const resetForm = () => {
     setFormName('');
     setFormType('');
-    setFormConfig('{}');
+    setFormConfig({});
   };
 
   const toggleEnabled = async (item: Widget) => {
@@ -160,17 +165,25 @@ export default function AdminWidgets() {
     }
   };
 
-  const parsedConfig = (() => { try { return JSON.parse(formConfig) as Record<string, unknown>; } catch { return {}; } })();
+  const toggleLabel = async (item: Widget) => {
+    try {
+      const nextConfig = { ...(item.config ?? {}), showLabel: !shouldShowWidgetLabel(item) };
+      const res = await supabase.from('widgets').update({ config: nextConfig }).eq('id', item.id);
+      if (res?.error) throw res.error;
+      reloadItems();
+    } catch {
+      showToast('Failed to toggle widget label', 'error');
+    }
+  };
 
   const updateCfg = (key: string, value: unknown) => {
-    const p = { ...parsedConfig, [key]: value };
-    setFormConfig(JSON.stringify(p, null, 2));
+    setFormConfig((prev) => ({ ...prev, [key]: value }));
   };
 
   const cfgTypeFields = () => {
     if (formType === 'desk') {
-      const images = (parsedConfig.images as string[]) || [];
-      const autoAdvance = (parsedConfig.autoAdvance as number) || 15000;
+      const images = (formConfig.images as string[]) || [];
+      const autoAdvance = (formConfig.autoAdvance as number) || 15000;
       return (
         <>
           <div style={{ marginBottom: '1rem' }}>
@@ -191,8 +204,9 @@ export default function AdminWidgets() {
       );
     }
     if (formType === 'interactives') {
-      const slides = (parsedConfig.slides as string[]) || ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
-      const gallery = (parsedConfig.gallery as string[]) || [];
+      const slides = (formConfig.slides as string[]) || ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
+      const gallery = (formConfig.gallery as string[]) || [];
+      const galleryPositions = (formConfig.galleryPositions as FocalPositionMap | undefined) ?? {};
       const allSlides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'];
       return (
         <>
@@ -200,9 +214,17 @@ export default function AdminWidgets() {
             <label className="admin-label">Gallery Images</label>
             <MultiImageUploader
               images={gallery}
-              onChange={(urls) => updateCfg('gallery', urls)}
+              onChange={(urls) =>
+                setFormConfig((prev) => ({
+                  ...prev,
+                  gallery: urls,
+                  galleryPositions: prunePositions(urls, prev.galleryPositions as FocalPositionMap | undefined),
+                }))
+              }
               folder="gallery"
               aspect={2 / 3}
+              positions={galleryPositions}
+              onAdjust={(url) => setPosModal({ url, configKey: 'galleryPositions', aspectWidth: 1, aspectHeight: 1 })}
             />
           </div>
           <div style={{ marginBottom: '1rem' }}>
@@ -225,10 +247,10 @@ export default function AdminWidgets() {
       );
     }
     if (formType === 'photo') {
-      const photos = (parsedConfig.photos as string[]) || [];
-      const photoPositions = (parsedConfig.photoPositions as Record<string, { x: number; y: number }>) || {};
-      const intervalMs = (parsedConfig.interval as number) || 300000;
-      const intervalUnit = (parsedConfig.intervalUnit as string) || (intervalMs >= 60000 ? 'minutes' : 'seconds');
+      const photos = (formConfig.photos as string[]) || [];
+      const photoPositions = (formConfig.photoPositions as FocalPositionMap | undefined) ?? {};
+      const intervalMs = (formConfig.interval as number) || 300000;
+      const intervalUnit = (formConfig.intervalUnit as string) || (intervalMs >= 60000 ? 'minutes' : 'seconds');
       const displayValue = intervalUnit === 'minutes' ? intervalMs / 60000 : intervalMs / 1000;
       return (
         <>
@@ -236,73 +258,19 @@ export default function AdminWidgets() {
             <label className="admin-label">Photos</label>
             <MultiImageUploader
               images={photos}
-              onChange={(urls) => updateCfg('photos', urls)}
+              onChange={(urls) =>
+                setFormConfig((prev) => ({
+                  ...prev,
+                  photos: urls,
+                  photoPositions: prunePositions(urls, prev.photoPositions as FocalPositionMap | undefined),
+                }))
+              }
               folder="photo-self"
               aspect={1}
+              positions={photoPositions}
+              onAdjust={(url) => setPosModal({ url, configKey: 'photoPositions', aspectWidth: 280, aspectHeight: 190 })}
             />
           </div>
-          {photos.length > 0 && (
-            <details style={{ marginBottom: '1rem', fontSize: '0.85rem' }}>
-              <summary style={{ cursor: 'pointer', color: '#1d1d1f', fontWeight: 500, marginBottom: 8 }}>
-                Photo Positions
-              </summary>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {photos.map((url, i) => {
-                  const pos = photoPositions[url] || { x: 50, y: 50 };
-                  return (
-                    <div key={url} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
-                      <div
-                        onClick={() => setPosModalUrl(url)}
-                        style={{
-                          position: 'relative', width: 40, height: 32, borderRadius: 5, overflow: 'hidden',
-                          cursor: 'pointer', flexShrink: 0, border: '1px solid #e0e0e0',
-                        }}
-                      >
-                        <img src={url} alt=""
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pos.x}% ${pos.y}%`, pointerEvents: 'none' }} />
-                        <div style={{
-                          position: 'absolute', inset: 0,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          background: 'rgba(0,0,0,0.25)', opacity: 0,
-                          transition: 'opacity 0.15s', fontSize: '0.65rem', color: '#fff',
-                        }}
-                          onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-                          onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
-                        >
-                          adjust
-                        </div>
-                      </div>
-                      <span style={{ fontSize: '0.75rem', color: '#86868b', width: 16, flexShrink: 0 }}>{i + 1}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#555' }}>X: {pos.x}% Y: {pos.y}%</span>
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-sm"
-                        style={{ fontSize: '0.7rem', padding: '2px 8px' }}
-                        onClick={() => setPosModalUrl(url)}
-                      >
-                        Adjust
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
-          )}
-
-          {posModalUrl && (() => {
-            const pos = photoPositions[posModalUrl] || { x: 50, y: 50 };
-            return (
-              <PhotoPositionModal
-                src={posModalUrl}
-                initialX={pos.x}
-                initialY={pos.y}
-                onSave={(x, y) => {
-                  updateCfg('photoPositions', { ...photoPositions, [posModalUrl]: { x, y } });
-                }}
-                onClose={() => setPosModalUrl(null)}
-              />
-            );
-          })()}
           <div style={{ marginBottom: '1rem' }}>
             <label className="admin-label">Interval</label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -329,6 +297,21 @@ export default function AdminWidgets() {
         </>
       );
     }
+    if (formType === 'contact') {
+      const email = (formConfig.email as string) || '';
+      return (
+        <div style={{ marginBottom: '1rem' }}>
+          <label className="admin-label">Contact Email</label>
+          <input
+            className="admin-input"
+            type="email"
+            value={email}
+            placeholder="rovic.rodriguez@proton.me"
+            onChange={(e) => updateCfg('email', e.target.value)}
+          />
+        </div>
+      );
+    }
     return null;
   };
 
@@ -340,8 +323,9 @@ export default function AdminWidgets() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Type</label>
-        <select className="admin-input" value={formType} onChange={(e) => { setFormType(e.target.value); setFormConfig('{}'); }}>
+        <select className="admin-input" value={formType} onChange={(e) => { setFormType(e.target.value); setFormConfig({}); }}>
           <option value="">-- select type --</option>
+          <option value="contact">Contact &amp; Resume</option>
           <option value="desk">Desk</option>
           <option value="interactives">Interactables</option>
           <option value="photo">Photo Gallery</option>
@@ -349,16 +333,16 @@ export default function AdminWidgets() {
         </select>
       </div>
       {formType && cfgTypeFields()}
-      <details style={{ marginBottom: '1rem', fontSize: '0.8rem', color: '#86868b' }}>
-        <summary style={{ cursor: 'pointer' }}>Advanced: Raw JSON config</summary>
-        <textarea
-          className="admin-textarea"
-          value={formConfig}
-          onChange={(e) => setFormConfig(e.target.value)}
-          rows={5}
-          style={{ fontFamily: 'var(--admin-font-mono)', fontSize: '0.8rem', marginTop: '0.5rem' }}
-        />
-      </details>
+      <div style={{ marginBottom: '1rem' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={formConfig.showLabel !== false}
+            onChange={(e) => updateCfg('showLabel', e.target.checked)}
+          />
+          Show label
+        </label>
+      </div>
     </>
   );
 
@@ -453,6 +437,26 @@ export default function AdminWidgets() {
                         }} />
                         {item.is_enabled ? 'Enabled' : 'Disabled'}
                       </span>
+                      {(() => {
+                        const labelVisible = shouldShowWidgetLabel(item);
+                        return (
+                          <span
+                            onClick={(e) => { e.stopPropagation(); toggleLabel(item); }}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', marginLeft: 8,
+                              fontSize: '0.7rem', cursor: 'pointer', gap: 4,
+                              color: labelVisible ? '#007aff' : '#86868b',
+                            }}
+                          >
+                            <span style={{
+                              width: 8, height: 8, borderRadius: '50%',
+                              background: labelVisible ? '#007aff' : '#86868b',
+                              display: 'inline-block',
+                            }} />
+                            {labelVisible ? 'Label On' : 'Label Off'}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div className="admin-item-subtitle">{item.type}</div>
                   </div>
@@ -483,9 +487,6 @@ export default function AdminWidgets() {
                   <div style={{ fontSize: '0.85rem', color: '#555' }}>
                     <p style={{ margin: 0 }}>Type: {item.type}</p>
                     <p style={{ margin: '0.25rem 0 0' }}>Order: {item.sort_order}</p>
-                    {item.config && Object.keys(item.config).length > 0 && (
-                      <pre style={{ fontSize: '0.75rem', marginTop: '0.25rem', background: '#f5f5f7', padding: '0.5rem', borderRadius: 4 }}>{JSON.stringify(item.config, null, 2)}</pre>
-                    )}
                   </div>
                 )
               }
@@ -496,6 +497,30 @@ export default function AdminWidgets() {
       })}
         </div>
       )}
+
+      {posModal && (() => {
+        const map = (formConfig[posModal.configKey] as FocalPositionMap | undefined) ?? {};
+        const pos = map[posModal.url] ?? { x: 50, y: 50 };
+        return (
+          <PhotoPositionModal
+            src={posModal.url}
+            initialX={pos.x}
+            initialY={pos.y}
+            aspectWidth={posModal.aspectWidth}
+            aspectHeight={posModal.aspectHeight}
+            onSave={(x, y) => {
+              setFormConfig((prev) => ({
+                ...prev,
+                [posModal.configKey]: {
+                  ...((prev[posModal.configKey] as FocalPositionMap | undefined) ?? {}),
+                  [posModal.url]: { x, y },
+                },
+              }));
+            }}
+            onClose={() => setPosModal(null)}
+          />
+        );
+      })()}
 
       {deleting && (
         <ConfirmModal
@@ -531,13 +556,14 @@ export default function AdminWidgets() {
           <div className="top-right hero-widgets">
             {items.filter(w => w.is_enabled).map((w) => (
               <div className="widget-wrapper" key={w.id}>
-                <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
+                <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
+                  {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} />}
                   {w.type === 'desk' && <DeskCarousel />}
-                  {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} slides={w.config?.slides as string[]} />}
+                  {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                   {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
                   {w.type === 'github' && <GithubContributions />}
                 </div>
-                <p className="widget-label">{w.name}</p>
+                {shouldShowWidgetLabel(w) && <p className="widget-label">{w.name}</p>}
               </div>
             ))}
           </div>
