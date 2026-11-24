@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import TechItemBadge from './TechItemBadge';
+import { TooltipGroup } from './ui/tooltip-group';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -35,7 +36,6 @@ describe('TechItemBadge', () => {
 
     const tile = el.querySelector<HTMLElement>('.tech-item.tech-item-logo');
     expect(tile).not.toBeNull();
-    expect(tile!.getAttribute('title')).toBe('React');
     expect(tile!.getAttribute('aria-label')).toBe('React');
     expect(tile!.textContent).toBe('');
 
@@ -83,5 +83,38 @@ describe('TechItemBadge', () => {
     expect(fallbackPill!.classList.contains('tech-item-logo')).toBe(false);
     expect(fallbackPill!.textContent).toBe('TypeScript');
     expect(fallbackPill!.querySelector('img')).toBeNull();
+  });
+
+  it('shows a tooltip with the item name when hovered inside TooltipGroup', () => {
+    vi.useFakeTimers();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => {
+      root!.render(
+        <TooltipGroup openDelay={0}>
+          <TechItemBadge
+            item={{
+              name: 'React',
+              icon_url: 'https://storage.example.com/portfolio-assets/tech-stack/react.webp',
+            }}
+          />
+        </TooltipGroup>
+      );
+    });
+
+    const tile = host.querySelector<HTMLElement>('.tech-item.tech-item-logo')!;
+    expect(host.querySelector('[role="tooltip"]')).toBeNull();
+
+    act(() => {
+      tile.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, clientX: 20 }));
+      vi.runAllTimers();
+    });
+
+    const tooltip = host.querySelector<HTMLElement>('[role="tooltip"]');
+    expect(tooltip).not.toBeNull();
+    expect(tooltip!.textContent).toBe('React');
+    expect(tile.getAttribute('aria-describedby')).toContain(tooltip!.id);
+    vi.useRealTimers();
   });
 });

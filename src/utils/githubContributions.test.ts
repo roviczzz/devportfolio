@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  formatContributionLabel,
   isValidSnapshot,
   selectRecentDays,
   totalContributions,
@@ -75,5 +76,16 @@ describe('totalContributions', () => {
 
   it('returns zero for a period with no contributions', () => {
     expect(totalContributions(days([0, 0, 0]))).toBe(0);
+  });
+});
+
+describe('formatContributionLabel', () => {
+  it('formats a date as Month Date, Year: x contributions', () => {
+    expect(formatContributionLabel({ date: '2026-07-27', count: 2 })).toBe(
+      'Jul 27, 2026: 2 contributions',
+    );
+    expect(formatContributionLabel({ date: '2026-11-04', count: 1 })).toBe(
+      'Nov 4, 2026: 1 contribution',
+    );
   });
 });

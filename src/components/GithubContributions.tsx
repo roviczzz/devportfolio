@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import baseline from '../data/github-contributions.json';
 import {
+  formatContributionLabel,
   isValidSnapshot,
   selectRecentDays,
   totalContributions,
   type ContributionDay,
   type ContributionSnapshot,
 } from '../utils/githubContributions';
+import { Tooltip, TooltipGroup } from './ui/tooltip-group';
 
 const WORKER_URL = 'https://devportfolio-contributions.rovic-rodriguez.workers.dev/';
 const WEEKS = 18;
@@ -67,44 +69,51 @@ export default function GithubContributions() {
   const summaryLabel = `GitHub contributions for ${snapshot.username}: ${total} in the last 4 months.`;
 
   return (
-    <div className="gh-widget">
-      <div className="gh-header">
-        <a
-          className="gh-user"
-          href={`https://github.com/${snapshot.username}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          @{snapshot.username}
-        </a>
-        <span className="gh-total" title="Contributions in the last 4 months">
-          {total.toLocaleString('en-US')}
-        </span>
-      </div>
+    <TooltipGroup>
+      <div className="gh-widget">
+        <div className="gh-header">
+          <a
+            className="gh-user"
+            href={`https://github.com/${snapshot.username}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            @{snapshot.username}
+          </a>
+          <Tooltip label="Contributions in the last 4 months" side="top">
+            <span className="gh-total" aria-label="Contributions in the last 4 months">
+              {total.toLocaleString('en-US')}
+            </span>
+          </Tooltip>
+        </div>
 
-      <div className="gh-months" aria-hidden="true">
-        {monthLabels.map(({ column, label }) => (
-          <span key={`${column}-${label}`} className="gh-month" style={{ gridColumn: column + 1 }}>
-            {label}
-          </span>
-        ))}
-      </div>
+        <div className="gh-months" aria-hidden="true">
+          {monthLabels.map(({ column, label }) => (
+            <span key={`${column}-${label}`} className="gh-month" style={{ gridColumn: column + 1 }}>
+              {label}
+            </span>
+          ))}
+        </div>
 
-      <div className="gh-grid" role="img" aria-label={summaryLabel}>
-        {weeks.map((week, column) =>
-          week.map((day, row) =>
-            day ? (
-              <span
-                key={day.date}
-                className={`gh-cell gh-level-${day.level}`}
-                title={`${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}`}
-              />
-            ) : (
-              <span key={`empty-${column}-${row}`} className="gh-cell" />
-            ),
-          ),
-        )}
+        <div className="gh-grid" role="img" aria-label={summaryLabel}>
+          {weeks.map((week, column) =>
+            week.map((day, row) => {
+              if (!day) {
+                return <span key={`empty-${column}-${row}`} className="gh-cell" />;
+              }
+              const cellLabel = formatContributionLabel(day);
+              return (
+                <Tooltip key={day.date} label={cellLabel} side="top">
+                  <span
+                    className={`gh-cell gh-level-${day.level}`}
+                    aria-label={cellLabel}
+                  />
+                </Tooltip>
+              );
+            }),
+          )}
+        </div>
       </div>
-    </div>
+    </TooltipGroup>
   );
 }
