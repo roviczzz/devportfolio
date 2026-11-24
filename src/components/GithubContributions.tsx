@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import baseline from '../data/github-contributions.json';
 import {
+  formatContributionLabel,
   isValidSnapshot,
   selectRecentDays,
   totalContributions,
@@ -100,7 +101,7 @@ export default function GithubContributions() {
               if (!day) {
                 return <span key={`empty-${column}-${row}`} className="gh-cell" />;
               }
-              const cellLabel = `${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}`;
+              const cellLabel = formatContributionLabel(day);
               return (
                 <Tooltip key={day.date} label={cellLabel} side="top">
                   <span

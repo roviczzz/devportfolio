@@ -92,7 +92,7 @@ describe('GithubContributions month labels', () => {
 
     const tooltip = host.querySelector<HTMLElement>('[role="tooltip"]');
     expect(tooltip).not.toBeNull();
-    expect(tooltip!.textContent).toMatch(/^\d{4}-\d{2}-\d{2}: 1 contribution$/);
+    expect(tooltip!.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}: 1 contribution$/);
     vi.useRealTimers();
   });
 });

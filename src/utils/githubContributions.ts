@@ -48,3 +48,24 @@ export function selectRecentDays(snapshot: ContributionSnapshot, count: number):
 export function totalContributions(days: ContributionDay[]): number {
   return days.reduce((total, day) => total + day.count, 0);
 }
+
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+export function formatContributionLabel(day: Pick<ContributionDay, 'date' | 'count'>): string {
+  const [year, month, dayNum] = day.date.split('-').map(Number);
+  const monthName = MONTH_NAMES[month - 1];
+  return `${monthName} ${dayNum}, ${year}: ${day.count} contribution${day.count === 1 ? '' : 's'}`;
+}
