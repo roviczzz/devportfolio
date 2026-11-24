@@ -98,3 +98,10 @@ export interface Project {
   sort_order: number;
   created_at: string;
 }
+
+export type Theme = 'dark' | 'light';
+
+export interface ThemePalette {
+  fieldInk: string;
+  fieldBackground: string;
+}
