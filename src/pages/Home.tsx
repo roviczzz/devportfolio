@@ -16,7 +16,6 @@ import ContactLinksWidget from '../components/ContactLinksWidget';
 import SpringButton from '../components/SpringButton';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
 import TechItemBadge from '../components/TechItemBadge';
-import ThemeToggle from '../components/ThemeToggle';
 import { Tooltip, TooltipGroup } from '../components/ui/tooltip-group';
 import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
@@ -435,10 +434,7 @@ const Home = () => {
               <img src={aboutData?.avatar_url ? getOptimizedUrl(aboutData.avatar_url, 280, 280) : `${STORAGE}profile/photo-1.webp`} alt="Rovic Rodriguez" className="hero-profile-pic" loading="eager" decoding="async" />
             </div>
             <div className="hero-info">
-              <div className="hero-name-row">
-                <h1 className="hero-name">Rovic Rodriguez</h1>
-                <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
-              </div>
+              <h1 className="hero-name">Rovic Rodriguez</h1>
               <h2 className="hero-subtitle">{aboutData?.short_description}</h2>
               <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
             </div>
@@ -453,7 +449,7 @@ const Home = () => {
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
-                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} />}
+                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} theme={theme} onToggleTheme={handleToggleTheme} />}
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
                 {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}

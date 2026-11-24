@@ -156,17 +156,10 @@ body {
   flex-direction: column;
 }
 
-.hero-name-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 6px 0;
-}
-
 .hero-name {
   font-size: 34px;
   font-weight: 700;
-  margin: 0;
+  margin: 0 0 6px 0;
   color: var(--text-strong);
 }
 
@@ -185,37 +178,6 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.theme-toggle-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--surface-card);
-  border: 1px solid var(--border-glass);
-  color: var(--text-primary);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.theme-toggle-btn:hover {
-  background: var(--surface-card-hover);
-  border-color: var(--border-glass-hover);
-  transform: translateY(-1px);
-}
-
-.theme-toggle-btn:active {
-  transform: translateY(0);
-}
-
-.theme-toggle-btn:focus:not(:focus-visible) {
-  outline: none;
 }
 
 .links-widget {
@@ -243,6 +205,19 @@ body {
 
 .hero-link:hover {
   opacity: 0.65;
+}
+
+.theme-toggle-btn {
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-toggle-btn:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Widgets */
