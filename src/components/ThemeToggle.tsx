@@ -17,7 +17,10 @@ export default function ThemeToggle({ theme, onToggle }: ThemeToggleProps) {
       <button
         type="button"
         className="theme-toggle-btn"
-        onClick={onToggle}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onToggle();
+        }}
         aria-label={actionLabel}
         title={actionLabel}
       >

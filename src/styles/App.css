@@ -213,6 +213,10 @@ body {
   transform: translateY(0);
 }
 
+.theme-toggle-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .links-widget {
   width: 280px;
   padding: 14px 16px;

@@ -38,9 +38,12 @@ describe('ThemeToggle', () => {
     expect(btn!.getAttribute('title')).toBe('Switch to light mode');
 
     act(() => {
+      btn!.focus();
+      expect(document.activeElement).toBe(btn);
       btn!.click();
     });
     expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).not.toBe(btn);
   });
 
   it('renders switch to dark mode action when theme is light', () => {
