@@ -84,11 +84,11 @@ export default function CertPreviewModal({ imageUrl, credentialUrl, name, issuer
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       >
         <a.div style={{ ...headerSpring, textAlign: 'center', margin: '0 0 4px 0' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 600, color: '#171717', letterSpacing: '-0.3px', margin: 0 }}>
+          <h2 className="cert-preview-title">
             {name}
           </h2>
           {issuer && (
-            <p style={{ fontSize: '14px', fontWeight: 400, color: 'rgba(60, 60, 67, 0.75)', margin: '4px 0 0 0' }}>
+            <p className="cert-preview-issuer">
               {issuer}
             </p>
           )}

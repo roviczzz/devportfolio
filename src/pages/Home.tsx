@@ -22,7 +22,8 @@ import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
 import { shouldShowWidgetLabel } from '../utils/widgets';
 import { getCoverImageStyle } from '../components/admin/bannerPositionHelpers';
-import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap } from '../utils/types';
+import { THEME_PALETTES, getInitialTheme, nextTheme, setTheme } from '../utils/theme';
+import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap, Theme } from '../utils/types';
 
 const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
 
@@ -46,24 +47,40 @@ const Home = () => {
   const [dataReady, setDataReady] = useState(false);
   const [ready, setReady] = useState(false);
   const [fieldActive, setFieldActive] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(() => getInitialTheme());
   const fieldCanvasRef = useRef<HTMLCanvasElement>(null);
+  const fieldInstanceRef = useRef<ReturnType<typeof mountGlyphField> | null>(null);
+
+  useEffect(() => {
+    setTheme(theme);
+    const palette = THEME_PALETTES[theme];
+    fieldInstanceRef.current?.update({
+      ink: palette.fieldInk,
+      background: palette.fieldBackground,
+    });
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setThemeState((current) => nextTheme(current));
+  };
 
   useEffect(() => {
     const canvas = fieldCanvasRef.current;
     if (!canvas || !isGlyphFieldSupported()) return;
     let cancelled = false;
     let field: ReturnType<typeof mountGlyphField> | null = null;
+    const initialPalette = THEME_PALETTES[getInitialTheme()];
     try {
       field = mountGlyphField(canvas, {
         scene: 'flow',
         charset: ' .,:-+ROVICRODRIGUEZ',
         font: 'Geist, Inter, sans-serif',
         cellSize: 13, cellAspect: 0.8,
-        color: 'ink', ink: '#171717', shade: 1,
+        color: 'ink', ink: initialPalette.fieldInk, shade: 1,
         vignette: 0.35,
         hover: 'fluid',
         fluid: { radius: 0.09, refraction: 0.04, glow: 0.7 },
-        background: '#ffffff',
+        background: initialPalette.fieldBackground,
         speed: 1,
         label: 'ROVIC RODRIGUEZ drawn as a flowing ASCII character field',
       });
@@ -71,11 +88,13 @@ const Home = () => {
       return;
     }
     const mountedField = field;
+    fieldInstanceRef.current = mountedField;
     mountedField.ready.then(() => {
       if (!cancelled) setFieldActive(true);
     }).catch(() => {});
     return () => {
       cancelled = true;
+      fieldInstanceRef.current = null;
       mountedField.destroy();
     };
   }, []);
@@ -430,7 +449,7 @@ const Home = () => {
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
-                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} />}
+                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} theme={theme} onToggleTheme={handleToggleTheme} />}
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
                 {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}

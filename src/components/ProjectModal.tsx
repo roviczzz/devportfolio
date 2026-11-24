@@ -108,7 +108,7 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
           {allImages.length > 0 && (
             <div className="modal-images">
               {allImages[activeIdx] && (
-                <div style={{ position: 'relative', width: '100%', height: '280px', background: 'rgba(0, 0, 0, 0.04)', borderRadius: '8px', overflow: 'hidden' }}>
+                <div className="modal-img-main-wrap">
                   {!isLoaded && (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <IOSSpinner />

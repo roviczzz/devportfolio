@@ -6,6 +6,9 @@ import './styles/index.css';
 import './styles/projects.css';
 import './styles/admin.css';
 import App from './App';
+import { applyThemeToDom, getInitialTheme } from './utils/theme';
+
+applyThemeToDom(getInitialTheme());
 
 // Theme-aware favicon logic
 const updateFavicon = (isDark: boolean) => {
