@@ -56,6 +56,9 @@ export default function GithubContributions() {
     if (!first) return;
     const month = first.date.slice(0, 7);
     if (month !== previousMonth) {
+      if (monthLabels.length > 0 && column - monthLabels[monthLabels.length - 1].column < 2) {
+        monthLabels.pop();
+      }
       monthLabels.push({ column, label: MONTH_LABELS[Number(month.slice(5, 7)) - 1] });
       previousMonth = month;
     }

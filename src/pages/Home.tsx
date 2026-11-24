@@ -12,13 +12,16 @@ import WidgetCarousel from '../components/WidgetCarousel';
 import DeskCarousel from '../components/DeskCarousel';
 import GithubContributions from '../components/GithubContributions';
 import PhotoCarousel from '../components/PhotoCarousel';
+import ContactLinksWidget from '../components/ContactLinksWidget';
 import SpringButton from '../components/SpringButton';
-import { InteractiveHoverButton } from '../components/ui/interactive-hover-button';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
+import TechItemBadge from '../components/TechItemBadge';
 import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
-import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink } from '../utils/types';
+import { shouldShowWidgetLabel } from '../utils/widgets';
+import { getCoverImageStyle } from '../components/admin/bannerPositionHelpers';
+import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap } from '../utils/types';
 
 const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
 
@@ -245,7 +248,7 @@ const Home = () => {
             <h3 className="tech-cat-inline-title">{category.name}</h3>
             <div className="tech-list-inline">
               {items.map((item) => (
-                <span className="tech-item" key={item.id}>{item.name}</span>
+                <TechItemBadge key={item.id} item={item} />
               ))}
             </div>
           </div>
@@ -256,7 +259,7 @@ const Home = () => {
           <h3 className="tech-cat-inline-title">{category}</h3>
           <div className="tech-list-inline">
             {items.map((item) => (
-              <span className="tech-item" key={item.id}>{item.name}</span>
+              <TechItemBadge key={item.id} item={item} />
             ))}
           </div>
         </div>
@@ -355,16 +358,16 @@ const Home = () => {
         onClick={() => setSelectedProject(project)}
       >
         {thumb && (
-          <img
-            src={getOptimizedUrl(thumb, 400, 240, 75)}
-            alt=""
-            className="project-thumb"
-            style={{
-              objectPosition: `${project.cover_position?.x ?? 50}% ${project.cover_position?.y ?? 50}%`,
-            }}
-            loading="lazy"
-            decoding="async"
-          />
+          <div className="project-thumb-wrap">
+            <img
+              src={getOptimizedUrl(thumb, 400, 240, 75)}
+              alt=""
+              className="project-thumb"
+              style={getCoverImageStyle(project.cover_position)}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         )}
         <div className="project-item-text">
           <h3 className="item-title">{project.title}</h3>
@@ -412,18 +415,8 @@ const Home = () => {
             </div>
             <div className="hero-info">
               <h1 className="hero-name">Rovic Rodriguez</h1>
-              <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
               <h2 className="hero-subtitle">{aboutData?.short_description}</h2>
-              <div className="hero-btn-group">
-                <InteractiveHoverButton
-                  href="mailto:rovic.rodriguez@proton.me"
-                  text="Contact Me"
-                  className="hero-btn btn-primary"
-                />
-                <SpringButton href={resumeUrl || undefined} target="_blank" rel="noreferrer" className="hero-btn btn-ghost">
-                  Resume
-                </SpringButton>
-              </div>
+              <p className="hero-location"><MapPin size={14} /> {aboutData?.location}</p>
             </div>
           </section>
 
@@ -435,13 +428,14 @@ const Home = () => {
         <div className="top-right hero-widgets">
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
-              <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
+              <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
+                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} />}
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
-                {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} slides={w.config?.slides as string[]} />}
+                {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
                 {w.type === 'github' && <GithubContributions />}
               </div>
-              <p className="widget-label">{w.name}</p>
+              {shouldShowWidgetLabel(w) && <p className="widget-label">{w.name}</p>}
             </div>
           ))}
         </div>

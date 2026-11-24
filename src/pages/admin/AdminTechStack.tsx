@@ -5,6 +5,7 @@ import ImageUploader from '../../components/admin/ImageUploader';
 import type { TechStackItem, TechCategory } from '../../utils/types';
 import { useToast } from '../../hooks/useToast';
 import { validateCategoryName } from '../../utils/validations';
+import { fetchAndUploadTechLogo, resolveTechDomain } from '../../utils/logodev';
 import { guardDragStart } from '../../utils/drag';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCode, faGripVertical, faTrash, faPen } from '@fortawesome/free-solid-svg-icons';
@@ -30,6 +31,9 @@ export default function AdminTechStack() {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [categoryDraft, setCategoryDraft] = useState('');
+  const [syncingLogos, setSyncingLogos] = useState(false);
+  const [fetchingSingleLogo, setFetchingSingleLogo] = useState(false);
+  const [logoDomainOverride, setLogoDomainOverride] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
 
   const endDrag = () => {
@@ -137,14 +141,94 @@ export default function AdminTechStack() {
       setAdding(false);
       setEditingId(null);
       setForm(emptyForm);
+      setLogoDomainOverride('');
       reloadItems();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Save failed', 'error');
     }
   };
 
+  const getLogoDevToken = () =>
+    ((import.meta.env.VITE_LOGODEV_KEY as string | undefined) ||
+      (import.meta.env.VITE_LOGODEV_PUBLIC_KEY as string | undefined) ||
+      '').trim();
+
+  const handleSyncLogos = async () => {
+    const token = getLogoDevToken();
+    if (!token) {
+      showToast('Set VITE_LOGODEV_KEY in .env first', 'error');
+      return;
+    }
+    const missingItems = items.filter((item) => !item.icon_url || !item.icon_url.trim());
+    if (missingItems.length === 0) {
+      showToast('All tech items already have logos', 'success');
+      return;
+    }
+
+    setSyncingLogos(true);
+    let syncedCount = 0;
+    let skippedCount = 0;
+
+    try {
+      for (const item of missingItems) {
+        const publicUrl = await fetchAndUploadTechLogo({ name: item.name, token });
+        if (publicUrl) {
+          const { error } = await supabase
+            .from('tech_stack')
+            .update({ icon_url: publicUrl })
+            .eq('id', item.id);
+          if (error) throw new Error(error.message);
+          syncedCount++;
+        } else {
+          skippedCount++;
+        }
+      }
+      await reloadItems();
+      showToast(
+        `Synced ${syncedCount} logo(s)${skippedCount > 0 ? ` (${skippedCount} kept as text pill)` : ''}`,
+        'success'
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Logo sync failed', 'error');
+    } finally {
+      setSyncingLogos(false);
+    }
+  };
+
+  const handleFetchSingleLogo = async () => {
+    const token = getLogoDevToken();
+    if (!token) {
+      showToast('Set VITE_LOGODEV_KEY in .env first', 'error');
+      return;
+    }
+    if (!form.name.trim() && !logoDomainOverride.trim()) {
+      showToast('Enter a tech name or domain first', 'error');
+      return;
+    }
+
+    setFetchingSingleLogo(true);
+    try {
+      const publicUrl = await fetchAndUploadTechLogo({
+        name: form.name,
+        token,
+        domainOverride: logoDomainOverride,
+      });
+      if (publicUrl) {
+        setForm((prev) => ({ ...prev, icon_url: publicUrl }));
+        showToast('Logo fetched from Logo.dev', 'success');
+      } else {
+        showToast('No logo found on Logo.dev (try entering a domain override)', 'error');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Logo fetch failed', 'error');
+    } finally {
+      setFetchingSingleLogo(false);
+    }
+  };
+
   const handleEdit = (item: TechStackItem) => {
     setForm({ name: item.name, category: item.category || '', icon_url: item.icon_url || '' });
+    setLogoDomainOverride('');
     setEditingId(item.id);
   };
 
@@ -162,6 +246,7 @@ export default function AdminTechStack() {
   const cancelEdit = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setLogoDomainOverride('');
   };
 
   const handleDeleteCategoryKeepItems = async (catName: string) => {
@@ -257,7 +342,24 @@ export default function AdminTechStack() {
       </div>
       <div style={{ marginBottom: '1rem' }}>
         <label className="admin-label">Icon</label>
-        <ImageUploader onUpload={(url) => setForm({ ...form, icon_url: url })} currentUrl={form.icon_url} aspect={1} />
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+          <input
+            className="admin-input"
+            style={{ flex: 1, minWidth: 180 }}
+            value={logoDomainOverride}
+            onChange={(e) => setLogoDomainOverride(e.target.value)}
+            placeholder={`Optional domain override${resolveTechDomain(form.name) ? ` (auto: ${resolveTechDomain(form.name)})` : ' (e.g. react.dev)'}`}
+          />
+          <button
+            type="button"
+            className="admin-btn"
+            onClick={handleFetchSingleLogo}
+            disabled={fetchingSingleLogo}
+          >
+            {fetchingSingleLogo ? 'Fetching...' : 'Fetch from Logo.dev'}
+          </button>
+        </div>
+        <ImageUploader onUpload={(url) => setForm({ ...form, icon_url: url })} currentUrl={form.icon_url} folder="tech-stack" aspect={1} />
       </div>
     </>
   );
@@ -266,7 +368,17 @@ export default function AdminTechStack() {
     <div>
       <div className="admin-page-header">
         <h2><FontAwesomeIcon icon={faCode} style={{color: "#262126", marginRight: 8}} /> Tech Stack</h2>
-        <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); setForm(emptyForm); }}>+ Add</button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button
+            type="button"
+            className="admin-btn"
+            onClick={handleSyncLogos}
+            disabled={syncingLogos || loading}
+          >
+            {syncingLogos ? 'Syncing Logos...' : 'Sync Logos'}
+          </button>
+          <button className="admin-btn admin-btn-primary" onClick={() => { setAdding(true); setEditingId(null); setForm(emptyForm); setLogoDomainOverride(''); }}>+ Add</button>
+        </div>
       </div>
 
       <SlideDown visible={adding}>

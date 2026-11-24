@@ -1,6 +1,7 @@
 import { useSpring, a } from '@react-spring/web';
 import { getOptimizedUrl } from '../utils/images';
 import { prefersReducedMotion } from '../utils/preview';
+import { getCoverImageStyle } from './admin/bannerPositionHelpers';
 import type { Project } from './ProjectModal';
 
 interface ProjectPreviewCardProps {
@@ -40,15 +41,15 @@ const ProjectPreviewCard: React.FC<ProjectPreviewCardProps> = ({ project }) => {
           }}
         >
           {cover && (
-            <img
-              className="cmdk-preview-cover"
-              src={getOptimizedUrl(cover, 240)}
-              alt=""
-              style={{
-                objectPosition: `${project.cover_position?.x ?? 50}% ${project.cover_position?.y ?? 50}%`,
-              }}
-              decoding="async"
-            />
+            <div className="cmdk-preview-cover-wrap">
+              <img
+                className="cmdk-preview-cover"
+                src={getOptimizedUrl(cover, 240)}
+                alt=""
+                style={getCoverImageStyle(project.cover_position)}
+                decoding="async"
+              />
+            </div>
           )}
           <div className="cmdk-preview-body">
             <span className="cmdk-preview-title">{project.title}</span>

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { supabase } from '../../utils/supabase';
+import type { FocalPositionMap } from '../../utils/types';
 import { ImagePreviewModal } from './ImagePreviewModal';
 import { ImageCropModal } from './ImageCropModal';
 
@@ -9,9 +10,19 @@ interface MultiImageUploaderProps {
   folder?: string;
   aspect?: number;
   disableCrop?: boolean;
+  positions?: FocalPositionMap;
+  onAdjust?: (url: string) => void;
 }
 
-export default function MultiImageUploader({ images, onChange, folder = 'projects', aspect, disableCrop = false }: MultiImageUploaderProps) {
+export default function MultiImageUploader({
+  images,
+  onChange,
+  folder = 'projects',
+  aspect,
+  disableCrop = false,
+  positions,
+  onAdjust,
+}: MultiImageUploaderProps) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState('');
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -113,11 +124,28 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
             <div
               key={url}
               draggable
-              onDragStart={() => { dragSourceRef.current = i; }}
-              onDragEnter={(e) => { e.preventDefault(); setDragOverIdx(i); }}
-              onDragOver={(e) => e.preventDefault()}
-              onDragLeave={() => setDragOverIdx(null)}
-              onDrop={() => {
+              onDragStart={(e) => {
+                e.stopPropagation();
+                dragSourceRef.current = i;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(i));
+              }}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDragOverIdx(i);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onDragLeave={(e) => {
+                e.stopPropagation();
+                setDragOverIdx(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
                 const from = dragSourceRef.current;
                 if (from === null || from === i) return;
                 const reordered = [...images];
@@ -127,7 +155,11 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
                 dragSourceRef.current = null;
                 setDragOverIdx(null);
               }}
-              onDragEnd={() => { dragSourceRef.current = null; setDragOverIdx(null); }}
+              onDragEnd={(e) => {
+                e.stopPropagation();
+                dragSourceRef.current = null;
+                setDragOverIdx(null);
+              }}
               style={{
                 position: 'relative', width: 80, height: 60,
                 opacity: dragOverIdx === i ? 0.5 : 1,
@@ -139,8 +171,16 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
               <img
                 src={url}
                 alt={`Image ${i + 1}`}
+                draggable={false}
                 onClick={() => setPreview(url)}
-                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6, cursor: 'grab' }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  objectPosition: positions?.[url] ? `${positions[url].x}% ${positions[url].y}%` : '50% 50%',
+                  borderRadius: 6,
+                  cursor: 'grab',
+                }}
               />
               <div style={{
                 position: 'absolute', top: 2, left: 2,
@@ -151,7 +191,22 @@ export default function MultiImageUploader({ images, onChange, folder = 'project
               }}>
                 {i + 1}
               </div>
+              {onAdjust && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onAdjust(url); }}
+                  style={{
+                    position: 'absolute', bottom: 2, right: 2,
+                    background: 'rgba(0,0,0,0.65)', color: '#fff', border: 'none',
+                    padding: '1px 5px', borderRadius: 4,
+                    cursor: 'pointer', fontSize: '0.62rem', lineHeight: 1.3,
+                  }}
+                >
+                  Adjust
+                </button>
+              )}
               <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); removeImage(i); }}
                 style={{
                   position: 'absolute', top: -6, right: -6,

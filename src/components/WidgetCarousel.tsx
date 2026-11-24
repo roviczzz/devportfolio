@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSpring, useSprings, animated, to } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { getOptimizedUrl } from '../utils/images';
+import type { FocalPositionMap } from '../utils/types';
 
 // ─── WORD POOLS ───
 const POOLS = {
@@ -39,6 +40,7 @@ const GALLERY_IMAGES = [
 
 interface WidgetCarouselProps {
   galleryImages?: string[];
+  galleryPositions?: FocalPositionMap;
   slides?: string[];
 }
 
@@ -380,7 +382,15 @@ function SlidingPuzzle({ images }: { images: string[] }) {
 }
 
 // ─── SHUFFLE GALLERY ───
-function ShuffleGallery({ images: rawImages, isActive = true }: { images: string[]; isActive?: boolean }) {
+function ShuffleGallery({
+  images: rawImages,
+  positionsMap,
+  isActive = true,
+}: {
+  images: string[];
+  positionsMap?: FocalPositionMap;
+  isActive?: boolean;
+}) {
   const images = rawImages.slice(0, 6).map(u => getOptimizedUrl(u, 200, 200));
   const [positions, setPositions] = useState<number[]>(images.map((_, i) => i));
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -435,24 +445,28 @@ function ShuffleGallery({ images: rawImages, isActive = true }: { images: string
   return (
     <div className="wc-gallery" onClick={handleManualShuffle}>
       <div className="wc-gallery-grid" style={{ display: 'block', position: 'relative' }}>
-        {springs.map(({ x, y }, i) => (
-          <animated.img
-            key={i}
-            className="wc-gallery-item"
-            src={images[i]}
-            alt=""
-            draggable={false}
-            onContextMenu={(e) => e.preventDefault()}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: 'calc(33.333% - 2.66px)', // Accounts for 2 gaps of 4px across 3 items
-              height: 'calc(50% - 2px)', // Accounts for 1 gap of 4px across 2 items
-              transform: to([x, y], (px, py) => `translate3d(calc(${px}% + ${(px / 100) * 4}px), calc(${py}% + ${(py / 100) * 4}px), 0)`),
-            }}
-          />
-        ))}
+        {springs.map(({ x, y }, i) => {
+          const pos = positionsMap?.[rawImages[i]] ?? { x: 50, y: 50 };
+          return (
+            <animated.img
+              key={i}
+              className="wc-gallery-item"
+              src={images[i]}
+              alt=""
+              draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: 'calc(33.333% - 2.66px)', // Accounts for 2 gaps of 4px across 3 items
+                height: 'calc(50% - 2px)', // Accounts for 1 gap of 4px across 2 items
+                objectPosition: `${pos.x}% ${pos.y}%`,
+                transform: to([x, y], (px, py) => `translate3d(calc(${px}% + ${(px / 100) * 4}px), calc(${py}% + ${(py / 100) * 4}px), 0)`),
+              }}
+            />
+          );
+        })}
       </div>
       <div style={{ display: 'none' }} aria-hidden="true">
         {images.map((url, i) => <img key={i} src={url} alt="" />)}
@@ -462,7 +476,11 @@ function ShuffleGallery({ images: rawImages, isActive = true }: { images: string
 }
 
 // ─── CAROUSEL ───
-export default function WidgetCarousel({ galleryImages, slides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'] }: WidgetCarouselProps) {
+export default function WidgetCarousel({
+  galleryImages,
+  galleryPositions,
+  slides = ['typing-test', 'sliding-puzzle', 'shuffle-gallery'],
+}: WidgetCarouselProps) {
   const images = galleryImages?.length ? galleryImages : GALLERY_IMAGES;
   
   // Filter the slides to maintain order and only include valid ones
@@ -524,7 +542,7 @@ export default function WidgetCarousel({ galleryImages, slides = ['typing-test',
           <div className="wc-slide" key={slide}>
             {slide === 'typing-test' && <TypingTest />}
             {slide === 'sliding-puzzle' && <SlidingPuzzle images={images} />}
-            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} isActive={clampedActive === idx} />}
+            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} positionsMap={galleryPositions} isActive={clampedActive === idx} />}
           </div>
         ))}
       </animated.div>

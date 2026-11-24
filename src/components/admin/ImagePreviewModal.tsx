@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useSpring, a } from 'react-spring';
 
 interface ImagePreviewModalProps {
@@ -16,7 +17,7 @@ export function ImagePreviewModal({ src, onClose }: ImagePreviewModalProps) {
   const overlaySpring = useSpring({ opacity: 1, from: { opacity: 0 } });
   const imgSpring = useSpring({ opacity: 1, transform: 'scale(1)', from: { opacity: 0, transform: 'scale(0.9)' }, config: { tension: 280, friction: 26 } });
 
-  return (
+  return createPortal(
     <a.div
       style={{
         ...overlaySpring,
@@ -46,6 +47,7 @@ export function ImagePreviewModal({ src, onClose }: ImagePreviewModalProps) {
         }}
         onClick={(e: React.MouseEvent) => e.stopPropagation()}
       />
-    </a.div>
+    </a.div>,
+    document.body
   );
 }
