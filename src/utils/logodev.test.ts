@@ -1,4 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
+
+vi.mock('./supabase', () => ({
+  supabase: {},
+}));
+
 import {
   resolveTechDomain,
   buildLogoDevUrl,
