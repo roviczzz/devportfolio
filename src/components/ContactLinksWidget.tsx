@@ -39,7 +39,7 @@ export default function ContactLinksWidget({
           aria-label={actionLabel}
           title={actionLabel}
         >
-          <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+          <span>Toggle Theme</span>
           {isDark ? <Sun size={15} /> : <Moon size={15} />}
         </button>
       )}

@@ -28,14 +28,14 @@ afterEach(() => {
 });
 
 describe('ContactLinksWidget theme toggle', () => {
-  it('renders Light Mode row when theme is dark, blurs on click, and invokes onToggleTheme', () => {
+  it('renders Toggle Theme row when theme is dark, blurs on click, and invokes onToggleTheme', () => {
     const onToggle = vi.fn();
     const el = renderWidget('dark', onToggle);
 
     const btn = el.querySelector<HTMLButtonElement>('button.theme-toggle-btn');
     expect(btn).not.toBeNull();
     expect(btn!.getAttribute('aria-label')).toBe('Switch to light mode');
-    expect(btn!.textContent).toContain('Light Mode');
+    expect(btn!.textContent).toContain('Toggle Theme');
 
     act(() => {
       btn!.focus();
@@ -46,13 +46,13 @@ describe('ContactLinksWidget theme toggle', () => {
     expect(document.activeElement).not.toBe(btn);
   });
 
-  it('renders Dark Mode row when theme is light', () => {
+  it('renders Toggle Theme row when theme is light', () => {
     const onToggle = vi.fn();
     const el = renderWidget('light', onToggle);
 
     const btn = el.querySelector<HTMLButtonElement>('button.theme-toggle-btn');
     expect(btn).not.toBeNull();
     expect(btn!.getAttribute('aria-label')).toBe('Switch to dark mode');
-    expect(btn!.textContent).toContain('Dark Mode');
+    expect(btn!.textContent).toContain('Toggle Theme');
   });
 });
