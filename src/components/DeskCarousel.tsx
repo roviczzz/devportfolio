@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { getOptimizedUrl } from '../utils/images';
 import { useSpring, animated } from '@react-spring/web';
+import MorphingPageDots from '@/components/ui/morphing-page-dots';
 
 const BASE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/desk/`;
 
@@ -114,6 +115,25 @@ export default function DeskCarousel({ images }: DeskCarouselProps) {
           </div>
         ))}
       </animated.div>
+      {totalSlides > 1 && (
+        <div
+          className="page-control desk-dots"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MorphingPageDots
+            total={totalSlides}
+            activeIndex={slide}
+            onChange={(nextSlide) => {
+              setSlide(nextSlide);
+              api.start({ x: -nextSlide * 100, immediate: false });
+            }}
+            showArrows={true}
+            size="sm"
+            className="widget-morphing-dots"
+          />
+        </div>
+      )}
     </div>
   );
 }

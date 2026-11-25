@@ -105,3 +105,14 @@ export interface ThemePalette {
   fieldInk: string;
   fieldBackground: string;
 }
+
+export interface TransitionOrigin {
+  x: number;
+  y: number;
+}
+
+export interface ThemeTransitionOptions {
+  origin?: TransitionOrigin;
+  duration?: number;
+  easing?: string;
+}

@@ -3,6 +3,7 @@ import { useSpring, useSprings, animated, to } from '@react-spring/web';
 import { useDrag } from '@use-gesture/react';
 import { getOptimizedUrl } from '../utils/images';
 import type { FocalPositionMap } from '../utils/types';
+import MorphingPageDots from '@/components/ui/morphing-page-dots';
 
 // ─── WORD POOLS ───
 const POOLS = {
@@ -530,32 +531,38 @@ export default function WidgetCarousel({
     <div
       className="wc-container"
       ref={containerRef}
-      {...bind()}
-      style={{ touchAction: 'pan-y' }}
       onScroll={(e) => {
         e.currentTarget.scrollLeft = 0;
         e.currentTarget.scrollTop = 0;
       }}
     >
-      <animated.div className="wc-track" style={{ transform: x.to(val => `translateX(${val}%)`) }}>
-        {displaySlides.map((slide, idx) => (
-          <div className="wc-slide" key={slide}>
-            {slide === 'typing-test' && <TypingTest />}
-            {slide === 'sliding-puzzle' && <SlidingPuzzle images={images} />}
-            {slide === 'shuffle-gallery' && <ShuffleGallery images={images} positionsMap={galleryPositions} isActive={clampedActive === idx} />}
-          </div>
-        ))}
-      </animated.div>
-      <div className="page-control wc-dots" style={{ display: displaySlides.length > 1 ? 'block' : 'none' }}>
-        {displaySlides.map((_, i) => (
-          <div
-            key={i}
-            className={`dot ${clampedActive === i ? 'active' : ''}`}
-            onClick={() => setActive(i)}
-            style={{ cursor: 'pointer', display: displaySlides.length > 1 ? 'block' : 'none' }}
-          />
-        ))}
+      <div {...bind()} style={{ width: '100%', height: '100%', touchAction: 'pan-y' }}>
+        <animated.div className="wc-track" style={{ transform: x.to(val => `translateX(${val}%)`) }}>
+          {displaySlides.map((slide, idx) => (
+            <div className="wc-slide" key={slide}>
+              {slide === 'typing-test' && <TypingTest />}
+              {slide === 'sliding-puzzle' && <SlidingPuzzle images={images} />}
+              {slide === 'shuffle-gallery' && <ShuffleGallery images={images} positionsMap={galleryPositions} isActive={clampedActive === idx} />}
+            </div>
+          ))}
+        </animated.div>
       </div>
+      {displaySlides.length > 1 && (
+        <div
+          className="page-control wc-dots"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MorphingPageDots
+            total={displaySlides.length}
+            activeIndex={clampedActive}
+            onChange={setActive}
+            showArrows={true}
+            size="sm"
+            className="widget-morphing-dots"
+          />
+        </div>
+      )}
     </div>
   );
 }
