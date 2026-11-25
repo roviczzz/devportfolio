@@ -1,21 +1,20 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import ContactLinksWidget from './ContactLinksWidget';
-import type { Theme } from '../utils/types';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
-function renderWidget(theme: Theme, onToggleTheme: () => void) {
+function renderWidget(props: { email?: string; resumeUrl?: string } = {}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   act(() => {
-    root!.render(<ContactLinksWidget theme={theme} onToggleTheme={onToggleTheme} />);
+    root!.render(<ContactLinksWidget {...props} />);
   });
   return host;
 }
@@ -27,32 +26,32 @@ afterEach(() => {
   host = null;
 });
 
-describe('ContactLinksWidget theme toggle', () => {
-  it('renders Toggle Theme row when theme is dark, blurs on click, and invokes onToggleTheme', () => {
-    const onToggle = vi.fn();
-    const el = renderWidget('dark', onToggle);
+describe('ContactLinksWidget', () => {
+  it('renders Contact Me link with default email when none provided', () => {
+    const el = renderWidget();
+    const links = el.querySelectorAll<HTMLAnchorElement>('a.hero-link');
+    expect(links.length).toBe(2);
 
-    const btn = el.querySelector<HTMLButtonElement>('button.theme-toggle-btn');
-    expect(btn).not.toBeNull();
-    expect(btn!.getAttribute('aria-label')).toBe('Switch to light mode');
-    expect(btn!.textContent).toContain('Toggle Theme');
-
-    act(() => {
-      btn!.focus();
-      expect(document.activeElement).toBe(btn);
-      btn!.click();
-    });
-    expect(onToggle).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).not.toBe(btn);
+    const contactLink = links[0];
+    expect(contactLink.textContent).toContain('Contact Me');
+    expect(contactLink.getAttribute('href')).toBe('mailto:rovic.rodriguez@proton.me');
   });
 
-  it('renders Toggle Theme row when theme is light', () => {
-    const onToggle = vi.fn();
-    const el = renderWidget('light', onToggle);
+  it('renders Contact Me link with custom email and Resume link with target blank', () => {
+    const el = renderWidget({
+      email: 'custom@example.com',
+      resumeUrl: 'https://example.com/resume.pdf',
+    });
+    const links = el.querySelectorAll<HTMLAnchorElement>('a.hero-link');
+    expect(links.length).toBe(2);
 
-    const btn = el.querySelector<HTMLButtonElement>('button.theme-toggle-btn');
-    expect(btn).not.toBeNull();
-    expect(btn!.getAttribute('aria-label')).toBe('Switch to dark mode');
-    expect(btn!.textContent).toContain('Toggle Theme');
+    const contactLink = links[0];
+    expect(contactLink.getAttribute('href')).toBe('mailto:custom@example.com');
+
+    const resumeLink = links[1];
+    expect(resumeLink.textContent).toContain('Resume');
+    expect(resumeLink.getAttribute('href')).toBe('https://example.com/resume.pdf');
+    expect(resumeLink.getAttribute('target')).toBe('_blank');
+    expect(resumeLink.getAttribute('rel')).toBe('noreferrer');
   });
 });

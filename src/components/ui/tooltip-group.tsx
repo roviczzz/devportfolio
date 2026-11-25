@@ -427,6 +427,7 @@ export type TooltipProps = UseTooltipOptions & {
   label: React.ReactNode;
   children: TriggerChild;
   side?: "top" | "bottom";
+  align?: "center" | "start" | "end";
   className?: string;
   contentClassName?: string;
 };
@@ -445,6 +446,7 @@ export function Tooltip({
   label,
   children,
   side = "top",
+  align = "center",
   disabled = false,
   openDelay,
   closeDelay,
@@ -491,6 +493,14 @@ export function Tooltip({
   });
 
   const lift = side === "top" ? 7 : -7;
+  const alignClass =
+    align === "end"
+      ? "align-end right-0 justify-end"
+      : align === "start"
+        ? "align-start left-0 justify-start"
+        : "align-center left-1/2 justify-center";
+  const originX = align === "end" ? "100%" : align === "start" ? "0%" : "50%";
+  const originY = side === "top" ? "100%" : "0%";
 
   return (
     <span className={`tooltip-trigger-wrap relative inline-flex ${className}`.trim()}>
@@ -498,7 +508,7 @@ export function Tooltip({
 
       <span
         aria-hidden={!open}
-        className="tooltip-positioner pointer-events-none absolute left-1/2 z-50 flex w-0 justify-center"
+        className={`tooltip-positioner pointer-events-none absolute z-50 flex w-0 ${alignClass}`}
         style={
           side === "top"
             ? { bottom: "calc(100% + 7px)" }
@@ -536,7 +546,7 @@ export function Tooltip({
                   : { ...(skipped ? WARM : RISE), layout: GLIDE }
               }
               style={{
-                transformOrigin: side === "top" ? "50% 100%" : "50% 0%",
+                transformOrigin: `${originX} ${originY}`,
               }}
               className={`tooltip-bubble relative w-max max-w-[220px] shrink-0 overflow-hidden rounded-[8px] px-2 py-1 text-[11.5px] font-medium leading-snug text-stone-700 dark:text-stone-100 ${contentClassName}`.trim()}
             >

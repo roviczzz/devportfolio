@@ -58,3 +58,5 @@ export function setTheme(
 export function nextTheme(current: Theme): Theme {
   return current === 'dark' ? 'light' : 'dark';
 }
+
+export * from './themeTransition';

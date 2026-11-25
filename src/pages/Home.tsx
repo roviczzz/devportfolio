@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTransition, useSpring, a } from '@react-spring/web';
 import { MapPin, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
 import { mountGlyphField, isGlyphFieldSupported } from 'asciify-engine/field';
@@ -13,6 +14,7 @@ import DeskCarousel from '../components/DeskCarousel';
 import GithubContributions from '../components/GithubContributions';
 import PhotoCarousel from '../components/PhotoCarousel';
 import ContactLinksWidget from '../components/ContactLinksWidget';
+import ThemeToggle from '../components/ThemeToggle';
 import SpringButton from '../components/SpringButton';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
 import TechItemBadge from '../components/TechItemBadge';
@@ -22,8 +24,8 @@ import CertPreviewModal from '../components/CertPreviewModal';
 import { supabase } from '../utils/supabase';
 import { shouldShowWidgetLabel } from '../utils/widgets';
 import { getCoverImageStyle } from '../components/admin/bannerPositionHelpers';
-import { THEME_PALETTES, getInitialTheme, nextTheme, setTheme } from '../utils/theme';
-import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap, Theme } from '../utils/types';
+import { THEME_PALETTES, getInitialTheme, nextTheme, setTheme, startThemeTransition } from '../utils/theme';
+import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap, Theme, TransitionOrigin } from '../utils/types';
 
 const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
 
@@ -50,6 +52,7 @@ const Home = () => {
   const [theme, setThemeState] = useState<Theme>(() => getInitialTheme());
   const fieldCanvasRef = useRef<HTMLCanvasElement>(null);
   const fieldInstanceRef = useRef<ReturnType<typeof mountGlyphField> | null>(null);
+  const isTransitioningRef = useRef(false);
 
   useEffect(() => {
     setTheme(theme);
@@ -60,8 +63,29 @@ const Home = () => {
     });
   }, [theme]);
 
-  const handleToggleTheme = () => {
-    setThemeState((current) => nextTheme(current));
+  const handleToggleTheme = (origin?: TransitionOrigin) => {
+    if (isTransitioningRef.current) return;
+    isTransitioningRef.current = true;
+
+    void startThemeTransition(
+      () => {
+        flushSync(() => {
+          setThemeState((current) => {
+            const next = nextTheme(current);
+            setTheme(next);
+            const palette = THEME_PALETTES[next];
+            fieldInstanceRef.current?.update({
+              ink: palette.fieldInk,
+              background: palette.fieldBackground,
+            });
+            return next;
+          });
+        });
+      },
+      { origin }
+    ).finally(() => {
+      isTransitioningRef.current = false;
+    });
   };
 
   useEffect(() => {
@@ -423,6 +447,7 @@ const Home = () => {
 
   return (
     <>
+      <ThemeToggle theme={theme} onToggleTheme={handleToggleTheme} />
       <div className="ascii-field" aria-hidden="true">
         <canvas ref={fieldCanvasRef} />
       </div>
@@ -449,7 +474,7 @@ const Home = () => {
           {widgets.map((w) => (
             <div className="widget-wrapper" key={w.id}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
-                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} theme={theme} onToggleTheme={handleToggleTheme} />}
+                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} />}
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
                 {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
