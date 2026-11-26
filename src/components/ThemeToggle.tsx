@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
+import { a } from '@react-spring/web';
 import { Moon, Sun } from 'lucide-react';
 import { Tooltip } from './ui/tooltip-group';
 import type { Theme, TransitionOrigin } from '../utils/types';
@@ -7,12 +8,14 @@ interface ThemeToggleProps {
   theme: Theme;
   onToggleTheme: (origin?: TransitionOrigin) => void;
   className?: string;
+  style?: CSSProperties | Record<string, unknown>;
 }
 
 export default function ThemeToggle({
   theme,
   onToggleTheme,
   className = '',
+  style,
 }: ThemeToggleProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const isDark = theme === 'dark';
@@ -32,7 +35,7 @@ export default function ThemeToggle({
   };
 
   return (
-    <div className={`fixed-theme-toggle-wrap ${className}`.trim()}>
+    <a.div className={`fixed-theme-toggle-wrap ${className}`.trim()} style={style as CSSProperties}>
       <Tooltip label={actionLabel} side="bottom" align="end">
         <button
           ref={buttonRef}
@@ -45,6 +48,6 @@ export default function ThemeToggle({
           {isDark ? <Sun size={17} /> : <Moon size={17} />}
         </button>
       </Tooltip>
-    </div>
+    </a.div>
   );
 }
