@@ -99,4 +99,24 @@ describe('ThemeToggle', () => {
     expect(tooltip!.textContent).toBe('Switch to light mode');
     vi.useRealTimers();
   });
+
+  it('forwards inline entrance style to the fixed toggle wrapper', () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    act(() => {
+      root!.render(
+        <ThemeToggle
+          theme="dark"
+          onToggleTheme={() => {}}
+          style={{ opacity: 0, transform: 'translateY(20px)' }}
+        />
+      );
+    });
+
+    const wrap = host.querySelector<HTMLDivElement>('.fixed-theme-toggle-wrap');
+    expect(wrap).not.toBeNull();
+    expect(wrap!.style.opacity).toBe('0');
+    expect(wrap!.style.transform).toBe('translateY(20px)');
+  });
 });

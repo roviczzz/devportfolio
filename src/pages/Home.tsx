@@ -447,7 +447,7 @@ const Home = () => {
 
   return (
     <>
-      <ThemeToggle theme={theme} onToggleTheme={handleToggleTheme} />
+      <ThemeToggle theme={theme} onToggleTheme={handleToggleTheme} style={spring} />
       <div className="ascii-field" aria-hidden="true">
         <canvas ref={fieldCanvasRef} />
       </div>
