@@ -308,6 +308,7 @@ export type TooltipTriggerProps = {
 
 export type UseTooltipReturn = {
   open: boolean;
+  hasActive: boolean;
   warm: boolean;
   skipped: boolean;
   travel: number;
@@ -360,6 +361,11 @@ function useTooltip({
     () => store.getActive() === tooltipId,
     () => false,
   );
+  const hasActive = useSyncExternalStore(
+    store.subscribe,
+    () => store.getActive() !== null,
+    () => false,
+  );
   const warm = useSyncExternalStore(
     store.subscribe,
     store.getWarm,
@@ -410,6 +416,7 @@ function useTooltip({
 
   return {
     open,
+    hasActive,
     warm,
     skipped,
     travel,
@@ -454,7 +461,7 @@ export function Tooltip({
   className = "",
   contentClassName = "",
 }: TooltipProps) {
-  const { open, skipped, travel, tooltipId, seat, triggerProps } = useTooltip({
+  const { open, hasActive, skipped, travel, tooltipId, seat, triggerProps } = useTooltip({
     disabled,
     openDelay,
     closeDelay,
@@ -515,65 +522,66 @@ export function Tooltip({
             : { top: "calc(100% + 7px)" }
         }
       >
-        <AnimatePresence>
-          {open && (
-            <motion.span
-              role="tooltip"
-              id={tooltipId}
-              layoutId={reduced ? undefined : seat}
-              initial={
-                reduced
-                  ? false
-                  : skipped
-                    ? { opacity: 0, scale: 1, y: 0, filter: "blur(0px)" }
-                    : { opacity: 0, scale: 0.9, y: lift, filter: "blur(4px)" }
-              }
-              animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-              exit={
-                reduced
-                  ? { opacity: 0, transition: { duration: 0 } }
-                  : {
-                      opacity: 0,
-                      scale: 0.96,
-                      y: lift * 0.35,
-                      filter: "blur(2px)",
-                      transition: { duration: 0.12, ease: LEAVE },
-                    }
-              }
-              transition={
-                reduced
-                  ? { duration: 0 }
-                  : { ...(skipped ? WARM : RISE), layout: GLIDE }
-              }
-              style={{
-                transformOrigin: `${originX} ${originY}`,
-              }}
-              className={`tooltip-bubble relative w-max max-w-[220px] shrink-0 overflow-hidden rounded-[8px] px-2 py-1 text-[11.5px] font-medium leading-snug text-stone-700 dark:text-stone-100 ${contentClassName}`.trim()}
-            >
+        {hasActive && !open ? null : (
+          <AnimatePresence>
+            {open && (
               <motion.span
-                aria-hidden
-                layout={!reduced}
-                transition={reduced ? { duration: 0 } : GLIDE}
-                className="tooltip-surface absolute inset-0 rounded-[8px] border border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.06),0_6px_16px_-12px_rgba(28,25,23,0.35)] dark:border-white/[0.16] dark:bg-[#1D1D1A] dark:shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
-              />
-              <motion.span
-                layout={reduced ? false : "position"}
+                role="tooltip"
+                id={tooltipId}
+                layoutId={reduced ? undefined : seat}
                 initial={
                   reduced
                     ? false
                     : skipped
-                      ? { opacity: 0, x: travel * 14, y: 0 }
-                      : { opacity: 0, x: 0, y: 9 }
+                      ? { opacity: 0, scale: 1, y: 0 }
+                      : { opacity: 0, scale: 0.94, y: lift }
                 }
-                animate={{ opacity: 1, x: 0, y: 0 }}
-                transition={reduced ? { duration: 0 } : SWAP}
-                className="tooltip-label relative block whitespace-nowrap"
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={
+                  reduced
+                    ? { opacity: 0, transition: { duration: 0 } }
+                    : {
+                        opacity: 0,
+                        scale: 0.96,
+                        y: lift * 0.35,
+                        transition: { duration: 0.12, ease: LEAVE },
+                      }
+                }
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { ...(skipped ? WARM : RISE), layout: GLIDE }
+                }
+                style={{
+                  transformOrigin: `${originX} ${originY}`,
+                }}
+                className={`tooltip-bubble relative w-max max-w-[220px] shrink-0 overflow-hidden rounded-[8px] px-2 py-1 text-[11.5px] font-medium leading-snug text-stone-700 dark:text-stone-100 ${contentClassName}`.trim()}
               >
-                {label}
+                <motion.span
+                  aria-hidden
+                  layout={!reduced}
+                  transition={reduced ? { duration: 0 } : GLIDE}
+                  className="tooltip-surface absolute inset-0 rounded-[8px] border border-stone-200 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.06),0_6px_16px_-12px_rgba(28,25,23,0.35)] dark:border-white/[0.16] dark:bg-[#1D1D1A] dark:shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+                />
+                <motion.span
+                  layout={reduced ? false : "position"}
+                  initial={
+                    reduced
+                      ? false
+                      : skipped
+                        ? { opacity: 0, x: travel * 14, y: 0 }
+                        : { opacity: 0, x: 0, y: 9 }
+                  }
+                  animate={{ opacity: 1, x: 0, y: 0 }}
+                  transition={reduced ? { duration: 0 } : SWAP}
+                  className="tooltip-label relative block whitespace-nowrap"
+                >
+                  {label}
+                </motion.span>
               </motion.span>
-            </motion.span>
-          )}
-        </AnimatePresence>
+            )}
+          </AnimatePresence>
+        )}
       </span>
     </span>
   );

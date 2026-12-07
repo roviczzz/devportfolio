@@ -1,7 +1,5 @@
 import { useRef, type CSSProperties } from 'react';
-import { a } from '@react-spring/web';
 import { Moon, Sun } from 'lucide-react';
-import { Tooltip } from './ui/tooltip-group';
 import type { Theme, TransitionOrigin } from '../utils/types';
 
 interface ThemeToggleProps {
@@ -35,19 +33,23 @@ export default function ThemeToggle({
   };
 
   return (
-    <a.div className={`fixed-theme-toggle-wrap ${className}`.trim()} style={style as CSSProperties}>
-      <Tooltip label={actionLabel} side="bottom" align="end">
-        <button
-          ref={buttonRef}
-          type="button"
-          className="fixed-theme-toggle"
-          onClick={handleClick}
-          aria-label={actionLabel}
-          title={actionLabel}
-        >
-          {isDark ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-      </Tooltip>
-    </a.div>
+    <div className={`theme-toggle-row ${className}`.trim()} style={style as CSSProperties}>
+      <span className="hero-link-label">
+        {isDark ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+        Toggle Theme
+      </span>
+      <button
+        ref={buttonRef}
+        type="button"
+        role="switch"
+        aria-checked={isDark}
+        className={`theme-switch${isDark ? ' is-dark' : ''}`}
+        onClick={handleClick}
+        aria-label={actionLabel}
+        title={actionLabel}
+      >
+        <span className="theme-switch-thumb" aria-hidden="true" />
+      </button>
+    </div>
   );
 }

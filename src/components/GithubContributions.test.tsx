@@ -95,4 +95,50 @@ describe('GithubContributions month labels', () => {
     expect(tooltip!.textContent).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}: 1 contribution$/);
     vi.useRealTimers();
   });
+
+  it('replaces the active tooltip cleanly without leaving overlapping tooltips when hovering fast between chart and total label', async () => {
+    const snapshot = buildSnapshotEndingOn('2026-11-24');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => snapshot,
+      }),
+    );
+
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+
+    await act(async () => {
+      root!.render(<GithubContributions />);
+    });
+
+    vi.useFakeTimers();
+    try {
+      const cell = host.querySelector<HTMLElement>('.gh-cell.gh-level-1')!;
+      const total = host.querySelector<HTMLElement>('.gh-total')!;
+      expect(cell).not.toBeNull();
+      expect(total).not.toBeNull();
+
+      act(() => {
+        cell.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, clientX: 40 }));
+        vi.advanceTimersByTime(250);
+      });
+
+      expect(host.querySelectorAll('[role="tooltip"]').length).toBe(1);
+
+      act(() => {
+        cell.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: total }));
+        total.dispatchEvent(new MouseEvent('pointerover', { bubbles: true, clientX: 120 }));
+        vi.advanceTimersByTime(16);
+      });
+
+      const tooltips = host.querySelectorAll<HTMLElement>('[role="tooltip"]');
+      expect(tooltips.length).toBe(1);
+      expect(tooltips[0].textContent).toBe('Contributions in the last 4 months');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

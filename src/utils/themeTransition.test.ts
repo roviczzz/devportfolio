@@ -144,6 +144,7 @@ describe('themeTransition', () => {
       expect(options).toEqual({
         duration: 400,
         easing: 'ease-in-out',
+        fill: 'both',
         pseudoElement: '::view-transition-new(root)',
       });
     });
@@ -191,6 +192,55 @@ describe('themeTransition', () => {
 
       await startThemeTransition(updateFn, {}, mockDoc, mockWin);
       expect(updateFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('sets transition origin CSS variables before startViewTransition and cleans them up after finished', async () => {
+      expect(DEFAULT_TRANSITION_DURATION).toBe(750);
+
+      const events: string[] = [];
+      const setProperty = vi.fn((name: string, value: string) => {
+        events.push(`set:${name}=${value}`);
+      });
+      const removeProperty = vi.fn((name: string) => {
+        events.push(`remove:${name}`);
+      });
+      const animateMock = vi.fn().mockReturnValue({
+        finished: Promise.resolve(),
+      });
+
+      const mockDoc = {
+        startViewTransition: vi.fn().mockImplementation((cb: () => void | Promise<void>) => {
+          events.push('startViewTransition');
+          cb();
+          return {
+            ready: Promise.resolve(),
+            finished: Promise.resolve().then(() => {
+              events.push('transitionFinished');
+            }),
+          };
+        }),
+        documentElement: {
+          style: { setProperty, removeProperty },
+          animate: animateMock,
+        },
+      } as unknown as Document;
+
+      const mockWin = {
+        innerWidth: 1000,
+        innerHeight: 800,
+        matchMedia: vi.fn().mockReturnValue({ matches: false }),
+      } as unknown as Window;
+
+      await startThemeTransition(updateFn, { origin: { x: 219, y: 111 } }, mockDoc, mockWin);
+
+      expect(events).toEqual([
+        'set:--theme-transition-x=219px',
+        'set:--theme-transition-y=111px',
+        'startViewTransition',
+        'transitionFinished',
+        'remove:--theme-transition-x',
+        'remove:--theme-transition-y',
+      ]);
     });
   });
 });

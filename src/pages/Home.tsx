@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useTransition, useSpring, a } from '@react-spring/web';
-import { MapPin, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
+import { useTransition, useSpring, useSprings, a } from '@react-spring/web';
+import { MapPin, ChevronDown, ChevronRight, ExternalLink, ImageIcon } from 'lucide-react';
 import { mountGlyphField, isGlyphFieldSupported } from 'asciify-engine/field';
 import { getOptimizedUrl } from '../utils/images';
 import cmdk, { filterItems, getItemIndex } from 'react-cmdk';
@@ -14,7 +14,6 @@ import DeskCarousel from '../components/DeskCarousel';
 import GithubContributions from '../components/GithubContributions';
 import PhotoCarousel from '../components/PhotoCarousel';
 import ContactLinksWidget from '../components/ContactLinksWidget';
-import ThemeToggle from '../components/ThemeToggle';
 import SpringButton from '../components/SpringButton';
 import ProjectPreviewCard from '../components/ProjectPreviewCard';
 import TechItemBadge from '../components/TechItemBadge';
@@ -28,6 +27,22 @@ import { THEME_PALETTES, getInitialTheme, nextTheme, setTheme, startThemeTransit
 import type { Experience, TechStackItem, Certificate, Widget, TechCategory, SocialLink, FocalPositionMap, Theme, TransitionOrigin } from '../utils/types';
 
 const STORAGE = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/portfolio-assets/`;
+const ABOUT_DELAY_MS = 100;
+const prefetchedProjectImages = new Set<string>();
+
+function prefetchProjectImage(project: Project | null) {
+  const cover = project?.images?.find(Boolean);
+  if (!cover) return;
+  const url = getOptimizedUrl(cover, 800, 450, 75, 'contain');
+  if (prefetchedProjectImages.has(url)) return;
+  prefetchedProjectImages.add(url);
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = url;
+}
+const WIDGET_BASE_DELAY_MS = 180;
+const WIDGET_STAGGER_MS = 75;
+const SECTION_COUNT = 4;
 
 const Home = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -48,11 +63,33 @@ const Home = () => {
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null);
   const [dataReady, setDataReady] = useState(false);
   const [ready, setReady] = useState(false);
+  const [revealedSections, setRevealedSections] = useState<boolean[]>(() =>
+    Array(SECTION_COUNT).fill(typeof IntersectionObserver === 'undefined')
+  );
+  const [nearSectionEnd, setNearSectionEnd] = useState(false);
+  const sectionRefs = useRef<(HTMLElement | null)[]>(Array(SECTION_COUNT).fill(null));
   const [fieldActive, setFieldActive] = useState(false);
   const [theme, setThemeState] = useState<Theme>(() => getInitialTheme());
   const fieldCanvasRef = useRef<HTMLCanvasElement>(null);
   const fieldInstanceRef = useRef<ReturnType<typeof mountGlyphField> | null>(null);
   const isTransitioningRef = useRef(false);
+  const prevCmdkOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (prevCmdkOpenRef.current && !cmdkOpen) {
+      const blurViewAll = () => {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.classList.contains('view-all-btn')) {
+          active.blur();
+        }
+      };
+      blurViewAll();
+      const frameId = requestAnimationFrame(blurViewAll);
+      prevCmdkOpenRef.current = false;
+      return () => cancelAnimationFrame(frameId);
+    }
+    prevCmdkOpenRef.current = cmdkOpen;
+  }, [cmdkOpen]);
 
   useEffect(() => {
     setTheme(theme);
@@ -192,11 +229,126 @@ const Home = () => {
     }
   }, [selectedProject, previewCert]);
 
+  const prefersReducedMotion =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+
   const spring = useSpring({
     opacity: ready ? 1 : 0,
     transform: ready ? 'translateY(0)' : 'translateY(20px)',
     config: { mass: 1, tension: 280, friction: 30 },
   });
+
+  const aboutSpring = useSpring({
+    opacity: ready ? 1 : 0,
+    transform: ready ? 'translateY(0px)' : 'translateY(16px)',
+    delay: ready && !prefersReducedMotion ? ABOUT_DELAY_MS : 0,
+    immediate: prefersReducedMotion,
+    config: { mass: 1, tension: 260, friction: 28 },
+  });
+
+  const [widgetSprings] = useSprings(
+    widgets.length,
+    (index) => ({
+      opacity: ready ? 1 : 0,
+      transform: ready ? 'translateY(0px) scale(1)' : 'translateY(18px) scale(0.97)',
+      delay: ready && !prefersReducedMotion ? WIDGET_BASE_DELAY_MS + index * WIDGET_STAGGER_MS : 0,
+      immediate: prefersReducedMotion,
+      config: { mass: 1, tension: 240, friction: 26 },
+    }),
+    [ready, widgets.length, prefersReducedMotion]
+  );
+
+  useEffect(() => {
+    if (!ready || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const revealedIndices: number[] = [];
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const index = sectionRefs.current.indexOf(entry.target as HTMLElement);
+          if (index !== -1) {
+            revealedIndices.push(index);
+            observer.unobserve(entry.target);
+          }
+        }
+        if (revealedIndices.length === 0) return;
+        setRevealedSections((prev) => {
+          let changed = false;
+          const next = [...prev];
+          for (const index of revealedIndices) {
+            if (!next[index]) {
+              next[index] = true;
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    );
+
+    for (const el of sectionRefs.current) {
+      if (el) observer.observe(el);
+    }
+
+    return () => observer.disconnect();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const nextIndex = revealedSections.findIndex((revealed) => !revealed);
+    const updateNearSectionEnd = () => {
+      if (nextIndex === -1) {
+        setNearSectionEnd(false);
+        return;
+      }
+      const nextEl = sectionRefs.current[nextIndex];
+      if (!nextEl) {
+        setNearSectionEnd(false);
+        return;
+      }
+      const { top } = nextEl.getBoundingClientRect();
+      setNearSectionEnd(top <= window.innerHeight + 220);
+    };
+
+    const frameId = requestAnimationFrame(updateNearSectionEnd);
+    window.addEventListener('scroll', updateNearSectionEnd, { passive: true });
+    window.addEventListener('resize', updateNearSectionEnd, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('scroll', updateNearSectionEnd);
+      window.removeEventListener('resize', updateNearSectionEnd);
+    };
+  }, [ready, revealedSections]);
+
+  const showScrollHint = ready && revealedSections.some((revealed) => !revealed) && nearSectionEnd;
+
+  const handleScrollToNextSection = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.currentTarget.blur();
+    const nextIndex = revealedSections.findIndex((revealed) => !revealed);
+    if (nextIndex !== -1) {
+      sectionRefs.current[nextIndex]?.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
+  };
+
+  const sectionSprings = useSprings(
+    SECTION_COUNT,
+    revealedSections.map((revealed) => {
+      const isVisible = ready && revealed;
+      return {
+        opacity: isVisible ? 1 : 0,
+        transform: isVisible ? 'translateY(0px)' : 'translateY(24px)',
+        immediate: prefersReducedMotion,
+        config: { mass: 1, tension: 220, friction: 28 },
+      };
+    })
+  );
 
   const modalTransition = useTransition(selectedProject, {
     from: { opacity: 0, transform: 'translateY(20px) scale(0.98)' },
@@ -212,62 +364,80 @@ const Home = () => {
     return acc;
   }, {});
 
-  const filteredProjects = filterItems(
-    [
-      {
-        heading: 'Projects',
-        id: 'projects',
-        items: projects.map((p) => ({
-          id: p.id,
-          children: (
-            <div className="cmdk-custom-item cmdk-project-item">
-              <div className="cmdk-project-item-text">
-                <span className="cmdk-custom-item-title">{p.title}</span>
-                <span className="cmdk-custom-item-subtitle">{p.desc}</span>
-              </div>
-              <span className="cmdk-view-label">View Project</span>
-            </div>
-          ),
-          keywords: [p.title, p.role],
-          label: 'View',
-          onClick: () => {
-            setSelectedProject(p);
-            setCmdkOpen(false);
-          }
-        }))
-      }
-    ],
-    cmdkSearch
+  const filteredProjects = useMemo(
+    () =>
+      filterItems(
+        [
+          {
+            heading: 'Projects',
+            id: 'projects',
+            items: projects.map((p) => ({
+              id: p.id,
+              children: (
+                <div className="cmdk-custom-item cmdk-project-item">
+                  <div className="cmdk-project-item-text">
+                    <span className="cmdk-custom-item-title">{p.title}</span>
+                    <span className="cmdk-custom-item-subtitle">{p.desc}</span>
+                  </div>
+                  <span className="cmdk-view-label">View Project</span>
+                </div>
+              ),
+              keywords: [p.title, p.role],
+              label: 'View',
+              onClick: () => {
+                setSelectedProject(p);
+                setCmdkOpen(false);
+              },
+            })),
+          },
+        ],
+        cmdkSearch
+      ),
+    [projects, cmdkSearch]
   );
 
-  const visibleProjects = (filteredProjects[0]?.items ?? [])
-    .map((item) => projects.find((p) => p.id === item.id))
-    .filter((p): p is Project => !!p);
+  const visibleProjects = useMemo(
+    () =>
+      (filteredProjects[0]?.items ?? [])
+        .map((item) => projects.find((p) => p.id === item.id))
+        .filter((p): p is Project => !!p),
+    [filteredProjects, projects]
+  );
   const previewProject = resolvePreviewProject(visibleProjects, cmdkSelected);
 
-  const filteredCerts = filterItems(
-    [
-      {
-        heading: 'Certifications',
-        id: 'certs',
-        items: certificates.map((c) => ({
-          id: c.id,
-          children: (
-            <div className="cmdk-custom-item">
-              <span className="cmdk-custom-item-title">{c.name}</span>
-              <span className="cmdk-custom-item-subtitle">{c.issuer}</span>
-            </div>
-          ),
-          keywords: [c.name, c.issuer || ''],
-          label: 'View',
-          onClick: () => {
-            if (c.url) window.open(c.url, '_blank', 'noopener');
-            setCmdkOpen(false);
-          }
-        }))
-      }
-    ],
-    cmdkSearch
+  useEffect(() => {
+    if (cmdkOpen && cmdkPage === 'projects' && previewProject) {
+      prefetchProjectImage(previewProject);
+    }
+  }, [cmdkOpen, cmdkPage, previewProject]);
+
+  const filteredCerts = useMemo(
+    () =>
+      filterItems(
+        [
+          {
+            heading: 'Certifications',
+            id: 'certs',
+            items: certificates.map((c) => ({
+              id: c.id,
+              children: (
+                <div className="cmdk-custom-item">
+                  <span className="cmdk-custom-item-title">{c.name}</span>
+                  <span className="cmdk-custom-item-subtitle">{c.issuer}</span>
+                </div>
+              ),
+              keywords: [c.name, c.issuer || ''],
+              label: 'View',
+              onClick: () => {
+                if (c.url) window.open(c.url, '_blank', 'noopener');
+                setCmdkOpen(false);
+              },
+            })),
+          },
+        ],
+        cmdkSearch
+      ),
+    [certificates, cmdkSearch]
   );
 
   useEffect(() => {
@@ -399,6 +569,8 @@ const Home = () => {
       <div
         key={project.id}
         className={`list-item clickable${thumb ? ' has-thumb' : ''}`}
+        onMouseEnter={() => prefetchProjectImage(project)}
+        onFocus={() => prefetchProjectImage(project)}
         onClick={() => setSelectedProject(project)}
       >
         {thumb && (
@@ -447,7 +619,6 @@ const Home = () => {
 
   return (
     <>
-      <ThemeToggle theme={theme} onToggleTheme={handleToggleTheme} style={spring} />
       <div className="ascii-field" aria-hidden="true">
         <canvas ref={fieldCanvasRef} />
       </div>
@@ -465,28 +636,28 @@ const Home = () => {
             </div>
           </section>
 
-          <section className="about-section">
+          <a.section className="about-section" style={aboutSpring}>
             <p className="about-text">{aboutData?.content}</p>
-          </section>
+          </a.section>
         </div>
 
         <div className="top-right hero-widgets">
-          {widgets.map((w) => (
-            <div className="widget-wrapper" key={w.id}>
+          {widgets.map((w, index) => (
+            <a.div className="widget-wrapper" key={w.id} style={widgetSprings[index]}>
               <div className={`widget ${w.type === 'desk' ? 'widget-small desk-widget' : w.type === 'contact' ? 'links-widget' : 'widget-large'}${w.type === 'photo' ? ' photo-widget' : ''}${w.type === 'github' ? ' github-widget' : ''}`}>
-                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} />}
+                {w.type === 'contact' && <ContactLinksWidget email={w.config?.email as string | undefined} resumeUrl={resumeUrl} theme={theme} onToggleTheme={handleToggleTheme} />}
                 {w.type === 'desk' && <DeskCarousel images={w.config?.images as string[]} />}
                 {w.type === 'interactives' && <WidgetCarousel galleryImages={w.config?.gallery as string[]} galleryPositions={w.config?.galleryPositions as FocalPositionMap | undefined} slides={w.config?.slides as string[]} />}
                 {w.type === 'photo' && <PhotoCarousel photos={w.config?.photos as string[]} interval={w.config?.interval as number} photoPositions={w.config?.photoPositions as Record<string, { x: number; y: number }>} />}
                 {w.type === 'github' && <GithubContributions />}
               </div>
               {shouldShowWidgetLabel(w) && <p className="widget-label">{w.name}</p>}
-            </div>
+            </a.div>
           ))}
         </div>
       </div>
 
-      <div className="two-col">
+      <a.div ref={(el) => { sectionRefs.current[0] = el; }} data-revealed={ready && revealedSections[0] ? 'true' : 'false'} className="two-col" style={sectionSprings[0]}>
         <section className="tech-stack-section">
           <h2 className="section-title">Tech Stack</h2>
           <TooltipGroup>
@@ -530,25 +701,25 @@ const Home = () => {
             {experienceContent}
           </div>
         </section>
-      </div>
+      </a.div>
 
-      <section className="projects-section">
+      <a.section ref={(el) => { sectionRefs.current[1] = el; }} data-revealed={ready && revealedSections[1] ? 'true' : 'false'} className="projects-section" style={sectionSprings[1]}>
         <div className="section-header-row">
           <h2 className="section-title">Projects</h2>
-          <SpringButton onClick={() => { setCmdkSelected(0); setCmdkPage('projects'); setCmdkOpen(true); }} className="view-all-btn">
+          <SpringButton onClick={(e) => { e.currentTarget.blur(); setCmdkSelected(0); setCmdkPage('projects'); setCmdkOpen(true); }} className="view-all-btn">
             View All <ChevronRight className="view-all-icon" size={14} />
           </SpringButton>
         </div>
         <div className="two-col">
           {projectsContent}
         </div>
-      </section>
+      </a.section>
 
-      <div className="two-col">
+      <a.div ref={(el) => { sectionRefs.current[2] = el; }} data-revealed={ready && revealedSections[2] ? 'true' : 'false'} className="two-col" style={sectionSprings[2]}>
         <section className="certifications-section">
           <div className="section-header-row">
             <h2 className="section-title">Certifications</h2>
-            <SpringButton onClick={() => { setCmdkPage('certs'); setCmdkOpen(true); }} className="view-all-btn">
+            <SpringButton onClick={(e) => { e.currentTarget.blur(); setCmdkPage('certs'); setCmdkOpen(true); }} className="view-all-btn">
               View All <ChevronRight className="view-all-icon" size={14} />
             </SpringButton>
           </div>
@@ -582,11 +753,11 @@ const Home = () => {
             })}
           </div>
         </section>
-      </div>
+      </a.div>
 
-      <footer className="footer">
+      <a.footer ref={(el) => { sectionRefs.current[3] = el; }} data-revealed={ready && revealedSections[3] ? 'true' : 'false'} className="footer" style={sectionSprings[3]}>
         © 2026 Rovic Rodriguez. All rights reserved.
-      </footer>
+      </a.footer>
 
       {modalTransition((style, item) => 
         item && (
@@ -697,6 +868,16 @@ const Home = () => {
         </CommandPalette.Page>
       </CommandPalette>
       </a.div>
+      <button
+        type="button"
+        className={`scroll-hint-btn${showScrollHint ? ' is-visible' : ''}`}
+        onClick={handleScrollToNextSection}
+        aria-label="Scroll to next section"
+        aria-hidden={!showScrollHint}
+        tabIndex={showScrollHint ? 0 : -1}
+      >
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
     </>
   );
 };
