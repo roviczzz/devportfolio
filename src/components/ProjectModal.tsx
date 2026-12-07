@@ -5,6 +5,8 @@ import { useSpring, animated } from '@react-spring/web';
 import { getOptimizedUrl } from '../utils/images';
 import type { CoverPosition } from '../utils/types';
 
+const loadedImageUrls = new Set<string>();
+
 const IOSSpinner = () => (
   <svg viewBox="0 0 100 100" style={{ width: 40, height: 40, animation: 'ios-spin 1s steps(12) infinite' }}>
     <g transform="translate(50 50)">
@@ -21,9 +23,6 @@ const IOSSpinner = () => (
         />
       ))}
     </g>
-    <style>
-      {`@keyframes ios-spin { 100% { transform: rotate(360deg); } }`}
-    </style>
   </svg>
 );
 
@@ -48,15 +47,28 @@ interface ProjectModalProps {
 
 const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) => {
   const [activeIdx, setActiveIdx] = useState(0);
-  const [loadedUrls, setLoadedUrls] = useState<Set<string>>(new Set());
+  const [, setLoadTick] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const currentUrl = project ? getOptimizedUrl(project.images.filter(Boolean)[activeIdx], 800, 450, 75, 'contain') : '';
-  const expandedUrl = project ? getOptimizedUrl(project.images.filter(Boolean)[activeIdx], 1920, 1080, 85, 'contain') : '';
-  const isLoaded = loadedUrls.has(currentUrl);
+  const allImages = project ? project.images.filter(Boolean) : [];
+  const currentUrl = allImages[activeIdx] ? getOptimizedUrl(allImages[activeIdx], 800, 450, 75, 'contain') : '';
+  const expandedUrl = allImages[activeIdx] ? getOptimizedUrl(allImages[activeIdx], 1920, 1080, 85, 'contain') : '';
+  const isLoaded = Boolean(currentUrl) && loadedImageUrls.has(currentUrl);
+
+  const markUrlLoaded = (url: string) => {
+    if (!url || loadedImageUrls.has(url)) return;
+    loadedImageUrls.add(url);
+    setLoadTick((n) => n + 1);
+  };
+
+  const handleMainImgRef = (img: HTMLImageElement | null) => {
+    if (img && img.complete && img.naturalWidth > 0) {
+      markUrlLoaded(currentUrl);
+    }
+  };
 
   const expandSpring = useSpring({
     opacity: isExpanded ? 1 : 0,
@@ -79,16 +91,16 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
   }
 
   const imgSpring = useSpring({
-    from: { opacity: 0, transform: 'scale(0.98)' },
+    from: { opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'scale(1)' : 'scale(0.98)' },
     to: { opacity: isLoaded ? 1 : 0, transform: isLoaded ? 'scale(1)' : 'scale(0.98)' },
     config: { tension: 250, friction: 20 },
-    reset: shouldReset
+    immediate: isLoaded && !shouldReset,
+    reset: shouldReset && !isLoaded,
   });
 
   useEffect(() => {
     if (!project) return;
-    
-    // Check if content scrolls
+
     const raf = requestAnimationFrame(() => {
       if (bodyRef.current && bodyRef.current.scrollHeight > bodyRef.current.clientHeight) {
         setShowHint(true);
@@ -98,8 +110,6 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
   }, [project]);
 
   if (!project) return null;
-
-  const allImages = project.images.filter(Boolean);
 
   return createPortal(
     <animated.div className="modal-overlay" onClick={onClose} style={{ opacity: style?.opacity, pointerEvents: style?.pointerEvents }}>
@@ -114,14 +124,15 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
                       <IOSSpinner />
                     </div>
                   )}
-                  <animated.img 
-                    src={currentUrl} 
-                    alt="Main" 
-                    className="modal-img-main" 
-                    fetchPriority="high" 
+                  <animated.img
+                    ref={handleMainImgRef}
+                    src={currentUrl}
+                    alt="Main"
+                    className="modal-img-main"
+                    fetchPriority="high"
                     decoding="async"
                     onClick={() => setIsExpanded(true)}
-                    onLoad={() => setLoadedUrls(prev => new Set(prev).add(currentUrl))}
+                    onLoad={() => markUrlLoaded(currentUrl)}
                     style={{ ...imgSpring, position: 'relative', zIndex: 1, cursor: 'zoom-in' }}
                   />
                 </div>
@@ -131,19 +142,24 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
                   {allImages.map((img, idx) => {
                     if (idx === activeIdx) return null;
                     const thumbUrl = getOptimizedUrl(img, 240, 180, 60, 'contain');
-                    const isThumbLoaded = loadedUrls.has(thumbUrl);
+                    const isThumbLoaded = loadedImageUrls.has(thumbUrl);
+                    const shouldRenderThumb = isLoaded || isThumbLoaded;
                     return (
                       <div key={idx} className="modal-thumb-wrapper"
                         onClick={() => setActiveIdx(idx)}
                       >
-                        <img 
-                          src={thumbUrl} 
-                          alt={`Sub ${idx + 1}`} 
-                          className="modal-img-sub"
-                          onLoad={() => setLoadedUrls(prev => new Set(prev).add(thumbUrl))}
-                          style={{ opacity: isThumbLoaded ? 1 : 0 }}
-                          loading="lazy" decoding="async"
-                        />
+                        {shouldRenderThumb && (
+                          <img
+                            src={thumbUrl}
+                            alt={`Sub ${idx + 1}`}
+                            className="modal-img-sub"
+                            fetchPriority="low"
+                            onLoad={() => markUrlLoaded(thumbUrl)}
+                            style={{ opacity: isThumbLoaded ? 1 : 0 }}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
                       </div>
                     );
                   })}
@@ -166,7 +182,9 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
         </div>
 
         <div className="modal-menu">
-          <animated.div className="modal-scroll-hint" style={hintSpring}>Scroll for more ↓</animated.div>
+          {showHint && (
+            <animated.div className="modal-scroll-hint" style={hintSpring}>Scroll for more ↓</animated.div>
+          )}
           {project.websiteUrl && (
             <a href={project.websiteUrl} target="_blank" rel="noreferrer" className="modal-menu-item">
               <Globe className="modal-menu-icon" size={20} />
@@ -186,39 +204,42 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose, style }) 
         </div>
       </animated.div>
 
-      <animated.div
-        style={{
-          ...expandSpring,
-          position: 'fixed',
-          inset: 0,
-          zIndex: 9999,
-          backgroundColor: 'rgba(0, 0, 0, 0.9)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'zoom-out'
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsExpanded(false);
-        }}
-      >
-        <animated.img
-          src={expandedUrl}
-          alt="Expanded"
+      {isExpanded && (
+        <animated.div
           style={{
-            maxWidth: '90vw',
-            maxHeight: '90vh',
-            objectFit: 'contain',
-            borderRadius: '8px',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+            ...expandSpring,
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: 'rgba(0, 0, 0, 0.9)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'zoom-out'
           }}
           onClick={(e) => {
             e.stopPropagation();
             setIsExpanded(false);
           }}
-        />
-      </animated.div>
+        >
+          <animated.img
+            src={expandedUrl}
+            alt="Expanded"
+            decoding="async"
+            style={{
+              maxWidth: '90vw',
+              maxHeight: '90vh',
+              objectFit: 'contain',
+              borderRadius: '8px',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsExpanded(false);
+            }}
+          />
+        </animated.div>
+      )}
     </animated.div>,
     document.body
   );

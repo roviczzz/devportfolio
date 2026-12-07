@@ -1,6 +1,6 @@
 import type { ThemeTransitionOptions, TransitionOrigin } from './types';
 
-export const DEFAULT_TRANSITION_DURATION = 450;
+export const DEFAULT_TRANSITION_DURATION = 750;
 export const DEFAULT_TRANSITION_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
 export function calculateMaxRadius(
@@ -53,8 +53,12 @@ export async function startThemeTransition(
   const maxRadius = calculateMaxRadius(origin.x, origin.y, viewportWidth, viewportHeight);
 
   let updated = false;
+  const rootStyle = doc.documentElement?.style;
 
   try {
+    rootStyle?.setProperty('--theme-transition-x', `${origin.x}px`);
+    rootStyle?.setProperty('--theme-transition-y', `${origin.y}px`);
+
     const transitionDoc = doc as Document & {
       startViewTransition: (callback: () => void | Promise<void>) => {
         ready: Promise<void>;
@@ -79,14 +83,19 @@ export async function startThemeTransition(
       {
         duration,
         easing,
+        fill: 'both',
         pseudoElement: '::view-transition-new(root)',
       }
     );
 
     await animation.finished.catch(() => {});
+    await transition.finished.catch(() => {});
   } catch {
     if (!updated) {
       await updateTheme();
     }
+  } finally {
+    rootStyle?.removeProperty('--theme-transition-x');
+    rootStyle?.removeProperty('--theme-transition-y');
   }
 }
