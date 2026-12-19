@@ -20,7 +20,7 @@ import TechItemBadge from '../components/TechItemBadge';
 import { Tooltip, TooltipGroup } from '../components/ui/tooltip-group';
 import { resolvePreviewProject } from '../utils/preview';
 import CertPreviewModal from '../components/CertPreviewModal';
-import { supabase } from '../utils/supabase';
+import { fetchPortfolioData, readCachedPortfolio } from '../utils/portfolioData';
 import { shouldShowWidgetLabel } from '../utils/widgets';
 import { getCoverImageStyle } from '../components/admin/bannerPositionHelpers';
 import { THEME_PALETTES, getInitialTheme, nextTheme, setTheme, startThemeTransition } from '../utils/theme';
@@ -166,35 +166,39 @@ const Home = () => {
   }, [fieldActive]);
 
   useEffect(() => {
-    Promise.all([
-      supabase.from('about').select('*').limit(1).then(({ data }) => {
-        if (data && data.length > 0) setAboutData(data[0] as import('../utils/types').About);
-      }),
-      supabase.from('experiences').select('*').order('start_date', { ascending: false }).then(({ data }) => {
-        if (data) setExperiences(data as Experience[]);
-      }),
-      supabase.from('tech_stack').select('*').order('name').then(({ data }) => {
-        if (data) setTechStack(data as TechStackItem[]);
-      }),
-      supabase.from('tech_categories').select('*').order('sort_order', { ascending: true }).then(({ data }) => {
-        if (data) setTechCategories(data as TechCategory[]);
-      }),
-      supabase.from('certificates').select('*').order('date_issued', { ascending: false }).then(({ data }) => {
-        if (data) setCertificates(data as Certificate[]);
-      }),
-      supabase.from('projects').select('*').order('sort_order', { ascending: true }).then(({ data }) => {
-        if (data) setProjects(data as Project[]);
-      }),
-      supabase.from('widgets').select('*').eq('is_enabled', true).order('sort_order').then(({ data }) => {
-        if (data) setWidgets(data as Widget[]);
-      }),
-      supabase.from('social_links').select('*').order('sort_order').then(({ data }) => {
-        if (data) setSocialLinks(data as SocialLink[]);
-      }),
-      supabase.from('resume').select('url').limit(1).maybeSingle().then(({ data }) => {
-        if (data?.url) setResumeUrl(data.url);
-      }),
-    ]).then(() => setDataReady(true)).catch(() => setDataReady(true));
+    let cancelled = false;
+
+    const applyPortfolioData = (data: import('../utils/types').PortfolioData) => {
+      if (data.about) setAboutData(data.about);
+      setExperiences(data.experiences);
+      setTechStack(data.tech_stack);
+      setTechCategories(data.tech_categories);
+      setCertificates(data.certificates);
+      setProjects(data.projects);
+      setWidgets(data.widgets);
+      setSocialLinks(data.social_links);
+      if (data.resume_url) setResumeUrl(data.resume_url);
+    };
+
+    const cached = readCachedPortfolio();
+    if (cached) {
+      applyPortfolioData(cached);
+      setDataReady(true);
+    }
+
+    fetchPortfolioData()
+      .then((data) => {
+        if (cancelled) return;
+        applyPortfolioData(data);
+        setDataReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setDataReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {

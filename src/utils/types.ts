@@ -116,3 +116,15 @@ export interface ThemeTransitionOptions {
   duration?: number;
   easing?: string;
 }
+
+export interface PortfolioData {
+  about: About | null;
+  experiences: Experience[];
+  tech_stack: TechStackItem[];
+  tech_categories: TechCategory[];
+  certificates: Certificate[];
+  projects: Project[];
+  widgets: Widget[];
+  social_links: SocialLink[];
+  resume_url: string;
+}

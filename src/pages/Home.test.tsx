@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -43,12 +43,19 @@ import Home from './Home';
 let root: Root | null = null;
 let host: HTMLElement | null = null;
 
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline in unit test'));
+});
+
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
   root = null;
   host = null;
   pendingResolvers = [];
+  window.localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 describe('Home theme toggle load sync', () => {
